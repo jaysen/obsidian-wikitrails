@@ -29,4 +29,22 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	{
+		// src/trail/ is pure logic, unit-tested without Obsidian. Type-only imports are fine.
+		files: ['src/trail/**/*.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'obsidian',
+							message: 'src/trail/ must stay pure. Use `import type`, or move this code to commands/ or ui/.',
+							allowTypeImports: true,
+						},
+					],
+				},
+			],
+		},
+	},
 );
