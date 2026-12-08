@@ -16,7 +16,7 @@ The front matter of a trail contains `type: trail`. The front matter also contai
 
 ### Steps
 
-A step is a list item at the top level. The first link in the list item points to the note for that step.
+A step is a list item at the top level. The first link on the first line of the list item points to the note for that step.
 
 The steps of a trail come in the sequence in which they are written in the text.
 
@@ -24,25 +24,34 @@ Each other link in the text is a reference. A reference is not a step.
 
 ### Transitions
 
-A transition is the text between two steps. The transition tells why one step caused you to go to the next step.
+A transition is the text that you indent below a step. The transition tells why you came to this step from the step before it. Below the first step, the transition tells why the trail starts there.
+
+### Intro and outro
+
+You can write an intro before the first step. The intro tells what the trail is about.
+
+You can write an outro after the last step. Put one empty line before the outro. If you do not, Markdown makes the outro part of the last step.
 
 ### Example
 
 ```markdown
 ---
 type: trail
-id: 3f1c…
-date: 2026-12-06T11:30+02:00
+id: 7a2e…
+date: 2026-12-08
 ---
-1. [[strangler-fig]]
-   Started from the parasitism–mutualism spectrum.
-   Reminded me of [[Bond]]'s framing, which I reject.
+How the wiki trails idea came together, from a lost chat log to a plugin.
+1. [[conversation-trails]]
+   Start here. Chat logs kept reasoning that my notes lost.
+2. [[As We May Think]]
+   Bush named this in 1945: the Memex's associative trails. Nobody built it.
+3. [[WikiTrails Idea]]
+   It comes together. The "publish the process" angle is from [[Working with the garage door up]].
 
-2. [[consultancy-capture]]
-   Same pattern, applied to state capacity.
+Next: write three more trails by hand.
 ```
 
-This trail has two steps: `strangler-fig` and `consultancy-capture`. `Bond` is a reference.
+This trail has three steps: `conversation-trails`, `As We May Think` and `WikiTrails Idea`. `Working with the garage door up` is a reference. The first line is the intro. The last line is the outro.
 
 ### Relation between notes and trails
 
@@ -75,6 +84,7 @@ npm run lint   # ESLint, with Obsidian's rules
 
 A GitHub Action lints every commit.
 
+- Why this exists: [docs/idea.md](docs/idea.md)
 - Design decisions: [docs/design.md](docs/design.md)
 - Parked ideas and open questions: [docs/ideas.md](docs/ideas.md)
 - Plan: [docs/plan.md](docs/plan.md)

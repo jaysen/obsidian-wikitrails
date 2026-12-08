@@ -1,6 +1,6 @@
 # Wiki trails: ideas and open questions
 
-Nothing here is in v0. Decided design is in [design.md](design.md).
+Nothing here is in v0. Decided design is in [design.md](design.md); the why is in [idea.md](idea.md).
 
 ## Open questions
 
@@ -9,7 +9,9 @@ In dependency order:
 1. **Active trail when the note isn't in one.** "Add current note to active trail" targets the active tab, but a note that isn't in any trail has no tabs. Remember the last active trail? Prompt with a picker?
 2. **Unit:** is a step a whole page, or a heading or block? (Obsidian links already allow `[[page#heading]]` and `[[page#^block]]`, so this may answer itself.)
 3. **Repeated steps:** if a note appears twice in one trail, which position do previous and next follow?
-4. **Privacy:** a trail reveals the reader. What should the defaults be when trails are shared?
+4. **Forking and merging:** if two people extend the same trail, is that a merge, or two trails linked to each other?
+5. **Rot:** what happens when the notes a trail points to change or disappear? Cache an excerpt? (See pinning under Parked.)
+6. **Privacy:** a trail reveals the reader more than the pages do. What should the defaults be when trails are shared?
 
 ## Parked
 
@@ -34,4 +36,4 @@ Proposed by Claude in the design session, 6 Dec 2026.
 
 ## Background question
 
-Why did Memex-style trails never get built? Worth a look before investing past v0.
+What does a trail give you that a note full of links doesn't? Why did Memex-style trails never get built? Worth a look before investing past v0. Prior art is in [idea.md](idea.md).
