@@ -1,5 +1,6 @@
 import { Plugin } from 'obsidian';
 import { newTrail } from './commands/new-trail';
+import { TrailPickerModal } from './ui/trail-picker';
 import { TrailSidebarView, VIEW_TYPE_TRAIL_SIDEBAR } from './ui/trail-sidebar';
 
 /** Wiki trails: lifecycle only. Feature code lives in trail/, commands/ and ui/. */
@@ -13,6 +14,11 @@ export default class WikiTrailsPlugin extends Plugin {
 			id: 'open-trail-sidebar',
 			name: 'Open trail sidebar',
 			callback: () => void this.openSidebar(),
+		});
+		this.addCommand({
+			id: 'open-trail',
+			name: 'Open trail',
+			callback: () => this.pickTrail(),
 		});
 		this.addCommand({
 			id: 'new-trail',
@@ -42,7 +48,14 @@ export default class WikiTrailsPlugin extends Plugin {
 		return checking ? true : view.walkBy(delta) || true;
 	}
 
-	private async openSidebar(): Promise<void> {
+	/** Lists every trail with fuzzy search; the one chosen becomes the sidebar's active trail. */
+	private pickTrail(): void {
+		new TrailPickerModal(this.app, (file) => {
+			void this.openSidebar().then((view) => view?.showTrail(file.path));
+		}).open();
+	}
+
+	private async openSidebar(): Promise<TrailSidebarView | null> {
 		const { workspace } = this.app;
 		let leaf = workspace.getLeavesOfType(VIEW_TYPE_TRAIL_SIDEBAR)[0] ?? null;
 		if (!leaf) {
@@ -50,5 +63,6 @@ export default class WikiTrailsPlugin extends Plugin {
 			await leaf?.setViewState({ type: VIEW_TYPE_TRAIL_SIDEBAR, active: true });
 		}
 		if (leaf) await workspace.revealLeaf(leaf);
+		return this.sidebar();
 	}
 }
