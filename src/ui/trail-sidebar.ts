@@ -277,8 +277,8 @@ export class TrailSidebarView extends ItemView {
 		});
 
 		const walkRow = header.createDiv({ cls: 'wt-walk' });
-		this.walkButton(walkRow, 'wt-prev', '◀ Previous', -1);
-		this.walkButton(walkRow, 'wt-next', 'Next ▶', 1);
+		this.walkButton(walkRow, 'wt-prev', 'Previous', -1);
+		this.walkButton(walkRow, 'wt-next', 'Next', 1);
 
 		const left = step === null ? null : neighbours(trail, step).before;
 		if (this.offTrail && step !== null && left) {
@@ -291,8 +291,13 @@ export class TrailSidebarView extends ItemView {
 		}
 	}
 
+	/** A walk button: the arrow sits on the side it walks towards. */
 	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text });
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
+		const arrow = () => setIcon(button.createSpan({ cls: 'wt-walk-icon' }), delta < 0 ? 'arrow-left' : 'arrow-right');
+		if (delta < 0) arrow();
+		button.createSpan({ text });
+		if (delta > 0) arrow();
 		button.disabled = this.neighbourStep(delta) === null;
 		button.addEventListener('click', () => this.walkBy(delta));
 	}

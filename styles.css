@@ -61,6 +61,22 @@
 	margin-top: var(--size-4-2);
 }
 
+.wt-walk-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--size-2-2);
+}
+
+.wt-walk-icon {
+	display: flex;
+}
+
+.wt-walk-icon svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
 .wt-walk-button:disabled {
 	visibility: hidden;
 }
