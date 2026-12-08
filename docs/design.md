@@ -6,25 +6,32 @@ This file holds what has been **decided**. Why the project exists is in [idea.md
 
 ## What it is
 
-A trail is an ordered path through notes in an Obsidian vault. Each step links to a note, and the prose between steps (the **transition**) says why one note led to the next.
+A trail is an ordered path through notes in an Obsidian vault. Each **node** links to a note, and the prose around and between nodes says why one note led to the next.
 
 - Wiki trails is a **separate plugin** from the PublicTxt plugins. PublicTxt models membership (sets); trails model sequence (paths). An adapter can come later.
 - Its sibling project is **conversation trails**, which has its own handoff.
 
 ## Model
 
-- **A trail is a plain Markdown note, and its body is the source of truth.**
-- **Step:** a top-level list item (numbered or bulleted). The first link on the item's first line is the step's target. Steps under `##` headings still count, as long as the list item is top-level.
-- **Transition ("why here"):** the prose indented under a step. It says why the trail came to this step from the previous one. Under step 1, it says why the trail starts here.
-- **Intro:** optional text before the first step, framing the whole trail. No blank line is needed before the list.
-- **Outro:** optional text after the last step. It needs one blank line (or a heading), or Markdown makes it part of the last step.
-- **Reference:** any other link in the body. A passing mention, not a step.
-- **Order:** the order the steps appear in the body. The plugin reads it from Obsidian's metadata cache, which stores links and list items with their positions.
+A trail is a plain Markdown note, and its body is the source of truth. The body has three kinds of content:
+
+- **Node:** a top-level list item that **starts with a link**: a `[[wikilink]]` or an internal `[markdown link](Note.md)`. That link is the node's target. Write nodes as bullets; numbered items also work, but nothing depends on the number. Nodes under `##` headings still count, as long as the list item is top-level.
+- **Node-context:** the rest of a node's list item: text after the link on its line, and bullets nested under it. It belongs to the node and moves with it when the item is moved.
+- **Context-notes:** everything outside node items: loose bullets or paragraphs between nodes, the intro and the outro. They belong to the jump between two nodes, not to either node.
+
+Rules around them:
+
+- **Not nodes:** nested list items (even ones that start with a link), list items that start with anything else (`- Read [[X]] later`), embeds (`- ![[X]]`), formatted links (`- **[[X]]**`) and external URLs. Their links are references.
+- **Transition ("why here"):** what the walk view shows on arriving at a node: the context-notes since the previous node, then this node's node-context. Before the first node, it says why the trail starts here.
+- **Intro:** context-notes before the first node, framing the whole trail. Can be a bullet.
+- **Outro:** context-notes after the last node. Can be a bullet, so no blank line is needed.
+- **Reference:** any other link in the body. A passing mention, not a node.
+- **Order:** the order the nodes appear in the body. The plugin reads it from Obsidian's metadata cache, which stores links and list items with their positions.
 - **Sections:** headings can divide a long trail.
 - **Name:** the note's title.
-- **Front matter holds metadata only:** `type: trail`, `id`, `tags`, `date`, `status`, `forked_from`. It never lists the steps.
+- **Front matter holds metadata only:** `type: trail`, `id`, `tags`, `date`, `status`, `forked_from`. It never lists the nodes.
 - **Trail ID:** a UUID, generated once at creation, stable through edits and renames.
-- **Nodes never store trail IDs.** "Trails through this page" = the page's backlinks, filtered to trail notes.
+- **Notes never store trail IDs.** "Trails through this page" = the page's backlinks, filtered to trail notes.
 
 ```markdown
 ---
@@ -34,46 +41,53 @@ date: 2026-12-08
 status: draft
 tags: [wiki-trails]
 ---
-How the wiki trails idea came together, from a lost chat log to a plugin.
-1. [[conversation-trails]]
-   Start here. Chat logs kept reasoning that my notes lost. If a conversation is worth keeping as a record, so is a walk through notes.
-2. [[As We May Think]]
-   Bush named this in 1945: the Memex's associative trails, recorded, named and shared. The idea is old. Nobody built it.
-3. [[Federated Wiki]]
-   Pages that carry their fork history between sites. Trails need the same: publish, fork, cite.
-4. [[WikiTrails Idea]]
-   It comes together: pages hold conclusions, trails hold the reasoning between them. The "publish the process" angle is from [[Working with the garage door up]].
-5. [[Obsidian WikiTrails Plugin]]
-   The smallest thing that works: a trail is a note, and the plugin reads it from the metadata cache.
-
-Next: write three more trails by hand and log the friction.
+- How the wiki trails idea came together, from a lost chat log to a plugin.
+	- the chat log is in the [[Claude]] chat history
+- [[conversation-trails]] - Start here. Chat logs kept reasoning that my notes lost. If a conversation is worth keeping as a record, so is a walk through notes.
+- the discussion turned to prior art
+- [[WikiTrails PriorArt]] - created a list and discussion of prior art
+- [[As We May Think]] - Bush named this in 1945: the Memex's associative trails, recorded, named and shared. The idea is old. Nobody built it.
+- From the earliest to the latest - note that tech tree allowed for its implementation
+- [[Federated Wiki]] Pages that carry their fork history between sites.
+- Trails need the same features as FedWiki: publish, fork, cite.
+- [[WikiTrails Idea]] It comes together:
+	- nodes are the pages on the trail
+	- context-notes are the notes around and in-between
+	- pages hold conclusions, trails hold the reasoning between them.
+	- The "publish the process" angle is from [[Working with the garage door up]].
+- [[Obsidian WikiTrails Plugin]] The smallest thing that works: a trail is a note, and the plugin reads it from the metadata cache.
+- [[WikiTrails Example]] - testing a trail with many nodes. They are themselves useful trails through this project's design space.
+- what comes next:
+	- test the examples without a plugin
 ```
 
-The steps are the five numbered links. `Working with the garage door up` is a reference. The first line is the intro; "Next:" is the outro.
+The nodes are the seven top-level bullets that start with a link. "Start here…" and the bullets nested under `WikiTrails Idea` are node-context. "the discussion turned to prior art" and "Trails need the same features…" are context-notes, as are the intro (first bullet) and the outro ("what comes next"). `Claude` and `Working with the garage door up` are references: one is in a context-note, the other inside node-context. If `WikiTrails Example` is itself a trail note, that node is a sub-trail (parked in [ideas.md](ideas.md)); until then it's an ordinary node.
 
 ### Rejected
 
-- **Ordered step list in front matter.** The order would live in two places and drift. The cache already gives links in order.
+- **Ordered node list in front matter.** The order would live in two places and drift. The cache already gives links in order.
 - **Trail IDs stored on nodes.** Same reason; backlinks already answer the question.
 - **Content hash as trail ID.** It changes with every edit and would break every reference.
-- **Numbered lists only.** The metadata cache doesn't record list type, so enforcing it would mean parsing Markdown.
-- **Transitions as paragraphs between steps.** Clearer in theory, but it needs blank lines around every step, which spreads the rendered note out.
-- **Transition as "why I left" under the step it leaves.** "Why here" matches how the prose reads naturally, and matches the why-prompts idea.
+- **Numbered lists only.** The metadata cache doesn't record list type, and renumbering on every reorder is busywork. Bullets are the convention; numbers are tolerated, not required.
+- **First link anywhere on the item's first line.** It turned passing mentions like `- Read [[X]] later` into nodes. Requiring the item to start with the link keeps nodes deliberate and lets plain bullets live in a trail.
+- **Transitions as paragraphs between nodes.** Clearer in theory, but it needs blank lines around every node, which spreads the rendered note out. Loose bullets (context-notes) do the same job without blank lines.
+- **All context owned by a node** (indented under it, "why here" or "why I left"). Real trails put the why before, on and after a node's line; forcing it under one node would mean guessing. The node's own item is its node-context; loose bullets stay with the jump.
+- **Explicit node markers** (`[node::1][[X]]`, `#step`). Inline fields aren't in Obsidian's cache, numbers drift on reorder, and every node pays the clutter. A forgotten marker fails as silently as a stray word before the link.
 
 ## Does a plugin earn its place?
 
 A trail note is just a note full of links. The plugin must add something a note can't:
 
-- A walk view: previous and next step while reading a node.
-- "Trails through this page" on each node: backlinks filtered to steps.
+- A walk view: previous and next node while reading a note.
+- "Trails through this page" on each note: backlinks filtered to nodes.
 
 If neither gets used every week, the convention alone is enough.
 
 ## v0 scope
 
 - **Trail detection:** a note is a trail if its front matter has `type: trail`.
-- **Step extraction:** get a trail's ordered steps from the metadata cache.
-- **Sidebar:** one tab per trail that runs through the active note. Each tab is a read-only list of that trail's steps; click a step to open it. Tabs won over an accordion: only one trail is ever active, so it's always clear which trail the buttons follow.
+- **Node extraction:** get a trail's ordered nodes from the metadata cache.
+- **Sidebar:** one tab per trail that runs through the active note. Each tab is a read-only list of that trail's nodes; click a node to open it. Tabs won over an accordion: only one trail is ever active, so it's always clear which trail the buttons follow.
 - **Walk:** previous and next buttons, always visible at the top of the sidebar, following the active tab.
-- **Add step:** an "Add current note to active trail" command, bound to a hotkey. It appends a list item with the link, and an indented empty line for the "why here" text. Same job as drag and drop, less code, no mouse.
+- **Add node:** an "Add current note to active trail" command, bound to a hotkey. It appends a bullet that starts with the link, with the cursor after it for the "why here" text. Same job as drag and drop, less code, no mouse.
 - **New trail:** a command that creates a trail note with front matter and a fresh UUID.

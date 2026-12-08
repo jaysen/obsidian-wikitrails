@@ -12,25 +12,31 @@ A trail is a path through notes in an Obsidian vault. A trail shows the sequence
 
 A trail is a usual Markdown note. The text of the note is the only source of data for the trail.
 
-The front matter of a trail contains `type: trail`. The front matter also contains an ID and some other data. The front matter does not contain the steps.
+The front matter of a trail contains `type: trail`. The front matter also contains an ID and some other data. The front matter does not contain the nodes.
 
-### Steps
+### Nodes
 
-A step is a list item at the top level. The first link on the first line of the list item points to the note for that step.
+A node is a bullet at the top level that starts with a link. The link can be a `[[wikilink]]` or a Markdown link to a note, such as `[text](Note.md)`. The link points to the note for that node.
 
-The steps of a trail come in the sequence in which they are written in the text.
+A bullet that starts with other text is not a node. A nested bullet is not a node.
 
-Each other link in the text is a reference. A reference is not a step.
+The nodes of a trail come in the sequence in which they are written in the text.
 
-### Transitions
+Each other link in the text is a reference. A reference is not a node.
 
-A transition is the text that you indent below a step. The transition tells why you came to this step from the step before it. Below the first step, the transition tells why the trail starts there.
+### Node-context and context-notes
+
+Node-context is the text after the link on a node's line, and the bullets below the node. When you move a node, its node-context moves with it.
+
+Context-notes are the bullets and text between nodes. They tell why you went from one node to the next.
+
+When you arrive at a node, the plugin shows the context-notes since the previous node and then the node-context. This is the transition.
 
 ### Intro and outro
 
-You can write an intro before the first step. The intro tells what the trail is about.
+You can write an intro before the first node. The intro tells what the trail is about.
 
-You can write an outro after the last step. Put one empty line before the outro. If you do not, Markdown makes the outro part of the last step.
+You can write an outro after the last node. The intro and the outro can be bullets.
 
 ### Example
 
@@ -40,18 +46,17 @@ type: trail
 id: 7a2e…
 date: 2026-12-08
 ---
-How the wiki trails idea came together, from a lost chat log to a plugin.
-1. [[conversation-trails]]
-   Start here. Chat logs kept reasoning that my notes lost.
-2. [[As We May Think]]
-   Bush named this in 1945: the Memex's associative trails. Nobody built it.
-3. [[WikiTrails Idea]]
-   It comes together. The "publish the process" angle is from [[Working with the garage door up]].
-
-Next: write three more trails by hand.
+- How the wiki trails idea came together, from a lost chat log to a plugin.
+- [[conversation-trails]] - Start here. Chat logs kept reasoning that my notes lost.
+- the discussion turned to prior art
+- [[As We May Think]] - Bush named this in 1945: the Memex's associative trails. Nobody built it.
+- [[WikiTrails Idea]] It comes together.
+	- The "publish the process" angle is from [[Working with the garage door up]].
+- what comes next:
+	- write three more trails by hand
 ```
 
-This trail has three steps: `conversation-trails`, `As We May Think` and `WikiTrails Idea`. `Working with the garage door up` is a reference. The first line is the intro. The last line is the outro.
+This trail has three nodes: `conversation-trails`, `As We May Think` and `WikiTrails Idea`. `Working with the garage door up` is a reference. The first bullet is the intro. The bullet "what comes next" is the outro. "Start here…", "Bush named…" and the nested bullet are node-context. "the discussion turned to prior art" is a context-note.
 
 ### Relation between notes and trails
 
@@ -59,11 +64,11 @@ A note can be in many trails. A note does not contain data about its trails. To 
 
 ### Plugin functions
 
-The plugin has a sidebar. The sidebar shows one tab for each trail that goes through the open note. Each tab shows the steps of its trail. Click a step to open its note.
+The plugin has a sidebar. The sidebar shows one tab for each trail that goes through the open note. Each tab shows the nodes of its trail. Click a node to open its note.
 
 The sidebar has a "Previous" button and a "Next" button. These buttons move you along the trail in the active tab.
 
-Use the "Add step" command to add the open note to the end of the active trail.
+Use the "Add node" command to add the open note to the end of the active trail.
 
 Use the "New trail" command to make a new trail note.
 
