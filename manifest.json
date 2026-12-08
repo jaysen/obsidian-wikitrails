@@ -1,11 +1,10 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
-	"version": "1.0.0",
+	"id": "wikitrails",
+	"name": "WikiTrails Plugin",
+	"version": "0.1.0",
 	"minAppVersion": "1.7.2",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "A plugin that records paths through your notes.",
+	"author": "Jaysen Naidoo",
+	"authorUrl": "https://jaysen.co.za",
 	"isDesktopOnly": false
 }
