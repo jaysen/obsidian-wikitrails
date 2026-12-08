@@ -96,15 +96,22 @@ function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, 
 	row.toggleClass('is-unresolved', block.target.resolvedPath === null);
 
 	const line = row.createDiv({ cls: 'wt-line' });
-	line.createSpan({ cls: 'wt-num', text: String(block.index + 1) });
+	// The badge and the label both walk to the node.
+	const badge = line.createSpan({
+		cls: 'wt-num',
+		text: String(block.index + 1),
+		attr: { role: 'button', 'aria-label': `Go to node ${block.index + 1}` },
+	});
 	const label = line.createEl('a', { cls: 'wt-node-label', text: block.target.label });
 	label.dataset.href = block.target.resolvedPath ?? block.target.linkpath;
 	label.dataset.sourcePath = trail.path;
-	label.addEventListener('click', (evt) => {
-		evt.preventDefault();
-		evt.stopPropagation();
-		opts.onOpenNode(block.index);
-	});
+	for (const target of [badge, label]) {
+		target.addEventListener('click', (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			opts.onOpenNode(block.index);
+		});
+	}
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);

@@ -169,6 +169,16 @@
 	line-height: var(--wt-node-line);
 }
 
+.wt-num {
+	cursor: pointer;
+	transition: border-color 100ms ease-in-out, transform 100ms ease-in-out;
+}
+
+.wt-num:hover {
+	border-color: var(--interactive-accent);
+	transform: scale(1.12);
+}
+
 .wt-node .wt-node-label {
 	font-size: var(--font-ui-medium);
 	font-weight: var(--font-semibold);
