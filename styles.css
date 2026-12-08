@@ -112,7 +112,8 @@
 }
 
 .wt-walk-button:disabled {
-	visibility: hidden;
+	opacity: 0.4;
+	cursor: default;
 }
 
 .wt-off-trail {

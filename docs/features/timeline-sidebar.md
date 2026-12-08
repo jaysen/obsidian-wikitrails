@@ -20,7 +20,7 @@ Nav toolbar, below it:
 
 | Control | What it does |
 |---|---|
-| ← Previous / Next → | Previous and next step, sharing the width the icons leave. Hidden at either end |
+| ← Previous / Next → | Previous and next step, sharing the width the icons leave. Disabled at either end |
 | Pencil | **Open trail note**: opens the trail in edit mode, reusing its tab if it's open. Cmd/Ctrl-click opens a new tab |
 | House | **Go to the start**: walks to the first step (the intro, or the first node with **Show nodes only** on). Dimmed when already there |
 | Chevrons out | **Expand all**: opens every section and shows every block in full |
