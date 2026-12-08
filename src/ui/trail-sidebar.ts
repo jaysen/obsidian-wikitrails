@@ -149,6 +149,11 @@ export class TrailSidebarView extends ItemView {
 		return true;
 	}
 
+	/** Makes a trail active with no current node, as if picked in the dropdown. */
+	showTrail(path: string): void {
+		this.selectTrail(path);
+	}
+
 	private neighbourStep(delta: 1 | -1): number | null {
 		if (!this.active) return null;
 		const { step, outline } = this.walk;
