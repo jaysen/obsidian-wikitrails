@@ -6,15 +6,15 @@ What to do next. Decisions are in [design.md](design.md); parked ideas are in [i
 
 Write three trails by hand in `test-vault/`, using the convention in [design.md](design.md). Record each problem that you find. These problems are the requirements for the plugin.
 
-- [ ] Create `test-vault/` with a few real notes
-- [ ] Trail 1
-- [ ] Trail 2
-- [ ] Trail 3
+- [x] Create `test-vault/` with a few real notes (see `test-vault/README.md`)
+- [ ] Trail 1: *How wiki trails came together*: basic convention (drafted; walk it by hand)
+- [ ] Trail 2: *Hypertext history (draft)*: edge cases (drafted; walk it by hand)
+- [ ] Trail 3: *WikiTrails Example*: long trail, sub-trail cycle (drafted; walk it by hand)
 - [ ] Friction log (below)
 
 ### Friction log
 
-_Empty. Add one line for each point where the convention gets in the way._
+*Empty. Add one line for each point where the convention gets in the way.*
 
 ## 2. Housekeeping
 
