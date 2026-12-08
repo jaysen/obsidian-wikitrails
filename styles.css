@@ -14,7 +14,7 @@
 .wt-header {
 	position: sticky;
 	top: 0;
-	z-index: 1;
+	z-index: 2;
 	padding: var(--size-4-2) var(--size-4-3);
 	background: var(--background-secondary);
 	border-bottom: 1px solid var(--background-modifier-border);
@@ -49,7 +49,12 @@
 }
 
 .wt-walk-button {
+	min-width: 0;
 	max-width: 48%;
+}
+
+.wt-walk-label {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -82,6 +87,9 @@
 	--wt-context-line: 18px;
 	--wt-node-pad: 10px;
 	--wt-context-pad: 6px;
+	/* Own stacking context, so badges and the rail never paint over the sticky header */
+	position: relative;
+	z-index: 0;
 	padding: var(--size-4-2) var(--size-4-2) var(--size-4-4);
 }
 
