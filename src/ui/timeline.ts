@@ -1,6 +1,7 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
 import type { ContextBlock, HeadingBlock, NodeBlock } from '../trail/types';
+import { nodesInSection, sectionEnd } from '../trail/sections';
 import { transitionRange } from '../trail/walk';
 import type { LoadedTrail } from './vault-trails';
 
@@ -18,8 +19,11 @@ export interface TimelineOptions {
 	outline: boolean;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
+	/** Start lines of the headings whose sections the reader has collapsed. */
+	collapsed: ReadonlySet<number>;
 	onOpenNode: (index: number) => void;
 	onToggle: (line: number) => void;
+	onToggleSection: (line: number) => void;
 }
 
 /**
@@ -32,14 +36,18 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 	const list = parent.createDiv({ cls: 'wt-timeline' });
 	const range = transitionRange(trail, opts.nodeIndex);
 	let transitionStart: HTMLElement | null = null;
+	/** Blocks before this index are inside a collapsed section. */
+	let hiddenUntil = -1;
 
 	trail.blocks.forEach((block, i) => {
+		if (i < hiddenUntil) return;
 		const inTransition = range !== null && i >= range.from && i <= range.to;
 		if (opts.outline && block.kind === 'context') return;
 
+		if (block.kind === 'heading' && opts.collapsed.has(block.span.line)) hiddenUntil = sectionEnd(trail, i);
 		const row =
 			block.kind === 'heading'
-				? renderHeading(list, block)
+				? renderHeading(list, block, i, opts)
 				: block.kind === 'node'
 					? renderNode(list, block, inTransition, opts)
 					: renderContext(list, block, inTransition, opts);
@@ -53,8 +61,31 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 	return transitionStart;
 }
 
-function renderHeading(list: HTMLElement, block: HeadingBlock): HTMLElement {
-	return list.createDiv({ cls: 'wt-divider', text: block.text });
+/** A thin divider that collapses its section; collapsed, it says how many nodes it hides. */
+function renderHeading(list: HTMLElement, block: HeadingBlock, index: number, opts: TimelineOptions): HTMLElement {
+	const collapsed = opts.collapsed.has(block.span.line);
+	const divider = list.createDiv({
+		cls: 'wt-divider',
+		attr: { role: 'button', tabindex: '0', 'aria-expanded': String(!collapsed) },
+	});
+	divider.toggleClass('is-collapsed', collapsed);
+	divider.addClass(`wt-divider-h${Math.min(block.level, 3)}`);
+	setIcon(divider.createSpan({ cls: 'wt-divider-icon' }), collapsed ? 'chevron-right' : 'chevron-down');
+	divider.createSpan({ cls: 'wt-divider-text', text: block.text });
+	if (collapsed) {
+		const count = nodesInSection(opts.loaded.trail, index);
+		divider.createSpan({ cls: 'wt-divider-count', text: count === 1 ? '1 node' : `${count} nodes` });
+	}
+
+	const toggle = () => opts.onToggleSection(block.span.line);
+	divider.addEventListener('click', toggle);
+	divider.addEventListener('keydown', (evt) => {
+		if (evt.key === 'Enter' || evt.key === ' ') {
+			evt.preventDefault();
+			toggle();
+		}
+	});
+	return divider;
 }
 
 function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, opts: TimelineOptions): HTMLElement {

@@ -1,6 +1,7 @@
 import { Component, debounce, ItemView, Keymap, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { NodeBlock } from '../trail/types';
-import { clampNodeIndex, positionForNote } from '../trail/walk';
+import { sectionsContaining } from '../trail/sections';
+import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
 import { renderTimeline } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
@@ -23,6 +24,10 @@ interface WalkState {
 export class TrailSidebarView extends ItemView {
 	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false };
 	private expanded = new Set<number>();
+	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
+	private collapsed = new Set<number>();
+	/** The trail and node last drawn, to tell when the walk has arrived somewhere new. */
+	private shownAt = '';
 	private active: LoadedTrail | null = null;
 	/** Trails in the dropdown: the active one, the open note if it's a trail, and the trails through the open note. */
 	private choices: LoadedTrail[] = [];
@@ -131,9 +136,15 @@ export class TrailSidebarView extends ItemView {
 
 		const trailChanged = trailPath !== this.walk.trailPath;
 		const moved = trailChanged || nodeIndex !== this.walk.nodeIndex;
-		if (trailChanged) this.expanded.clear();
+		if (trailChanged) this.resetBlockState();
 		this.walk = { ...this.walk, trailPath, nodeIndex };
 		if (moved) this.app.workspace.requestSaveLayout();
+		// The walk never disappears into a collapsed section: arriving opens it.
+		const at = `${trailPath ?? ''}#${nodeIndex ?? ''}`;
+		const arrived = at !== this.shownAt;
+		this.shownAt = at;
+		const range = active && arrived ? transitionRange(active.trail, nodeIndex) : null;
+		if (active && range) for (const line of sectionsContaining(active.trail, range.to)) this.collapsed.delete(line);
 
 		this.active = active;
 		this.choices = uniqueTrails([active, own, ...through]);
@@ -166,8 +177,10 @@ export class TrailSidebarView extends ItemView {
 			nodeIndex: this.walk.nodeIndex,
 			outline: this.walk.outline,
 			expanded: this.expanded,
+			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
-			onToggle: (line) => this.toggle(line),
+			onToggle: (line) => this.toggle(this.expanded, line),
+			onToggleSection: (line) => this.toggle(this.collapsed, line),
 		});
 		this.renderCrossroads(el);
 
@@ -275,21 +288,26 @@ export class TrailSidebarView extends ItemView {
 			trailPath: path,
 			nodeIndex: nodeIndex ?? (chosen && note ? positionForNote(chosen.trail, note.path, null) : null),
 		};
-		this.expanded.clear();
+		this.resetBlockState();
 		this.app.workspace.requestSaveLayout();
 		void this.refresh(true);
 	}
 
-	private toggle(line: number): void {
-		if (!this.expanded.delete(line)) this.expanded.add(line);
+	private toggle(set: Set<number>, line: number): void {
+		if (!set.delete(line)) set.add(line);
 		this.render(false);
+	}
+
+	private resetBlockState(): void {
+		this.expanded.clear();
+		this.collapsed.clear();
 	}
 
 	/** Moves the walk to a node and opens its note. A broken link opens the way Obsidian does: it creates the note. */
 	private async openNode(loaded: LoadedTrail, index: number): Promise<void> {
 		const node = loaded.trail.nodes[index];
 		if (!node) return;
-		if (loaded.trail.path !== this.walk.trailPath) this.expanded.clear();
+		if (loaded.trail.path !== this.walk.trailPath) this.resetBlockState();
 		this.walk = { ...this.walk, trailPath: loaded.trail.path, nodeIndex: index };
 		this.app.workspace.requestSaveLayout();
 

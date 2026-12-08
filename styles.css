@@ -226,3 +226,49 @@
 .wt-muted {
 	color: var(--text-faint);
 }
+
+/* Collapsible sections */
+.wt-divider {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	cursor: pointer;
+}
+
+.wt-divider:hover,
+.wt-divider:focus-visible {
+	color: var(--text-normal);
+}
+
+.wt-divider-icon {
+	display: flex;
+	flex-shrink: 0;
+}
+
+.wt-divider-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.wt-divider-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wt-divider-count {
+	flex-shrink: 0;
+	text-transform: none;
+	letter-spacing: normal;
+	color: var(--text-faint);
+}
+
+.wt-divider-h2 {
+	padding-left: var(--size-4-2);
+}
+
+.wt-divider-h3 {
+	padding-left: var(--size-4-4);
+}
