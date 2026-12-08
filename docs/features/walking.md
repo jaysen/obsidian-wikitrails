@@ -18,7 +18,7 @@ The walk state is saved with Obsidian's layout, so it survives a restart. Expand
 A step is a node or a context-note, in body order (`stepAfter`, `stepBefore`). Headings aren't steps. With **Show nodes only** on, only nodes are, so the buttons go node to node.
 
 - **Onto a node:** its note opens.
-- **Onto a context-note:** the open note stays, as long as it's one end of the context-note's jump: the node before or the node after (`neighbours`). Otherwise the node before opens, which brings the walk back on the trail. In the intro nothing opens.
+- **Onto a context-note:** the open note stays, as long as it's one end of the context-note's jump: the node before or the node after (`neighbours`). Otherwise the node before opens, which brings the walk back on the trail. In the intro there's no node before, so the first node opens; the same goes when the node before is a broken link (`nodeForContext`).
 - **The current step** is highlighted in the timeline and shown in full.
 
 ## Position is a step, not a note

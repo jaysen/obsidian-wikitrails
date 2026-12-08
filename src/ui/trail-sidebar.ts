@@ -5,6 +5,7 @@ import {
 	blockOfNode,
 	clampStep,
 	neighbours,
+	nodeForContext,
 	nodesTargeting,
 	positionForNote,
 	stepAfter,
@@ -442,18 +443,11 @@ export class TrailSidebarView extends ItemView {
 		else if (block?.kind === 'context') await this.goToContext(loaded, step);
 	}
 
-	/**
-	 * Moves the walk to a context-note. The open note stays if it's either end of
-	 * the context-note's jump (or the trail note); otherwise the node before opens,
-	 * which brings the walk back on the trail.
-	 */
+	/** Moves the walk to a context-note, opening a node on its jump if the open note isn't one ({@link nodeForContext}). */
 	private async goToContext(loaded: LoadedTrail, step: number): Promise<void> {
 		this.moveTo(loaded, step);
-		const { before, after } = neighbours(loaded.trail, step);
-		const open = this.app.workspace.getActiveFile()?.path ?? null;
-		const onJump =
-			open !== null && (open === loaded.trail.path || [before, after].some((n) => n?.target.resolvedPath === open));
-		if (!onJump && before?.target.resolvedPath) await this.openTarget(loaded, before);
+		const node = nodeForContext(loaded.trail, step, this.app.workspace.getActiveFile()?.path ?? null);
+		if (node) await this.openTarget(loaded, node);
 		else await this.refresh(true);
 	}
 

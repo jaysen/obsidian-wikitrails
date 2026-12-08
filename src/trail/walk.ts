@@ -59,6 +59,21 @@ export function neighbours(trail: Trail, step: number): { before: NodeBlock | nu
 }
 
 /**
+ * The node to open when the walk moves to context-note `step`, or null to keep
+ * `openPath` open. The open note stays if it's the trail note or either end of
+ * the context-note's jump. Otherwise the node before opens, or the node after
+ * when there's none before (the intro) or its link is broken, so the walk lands
+ * on the trail and stays on the context-note.
+ */
+export function nodeForContext(trail: Trail, step: number, openPath: string | null): NodeBlock | null {
+	const { before, after } = neighbours(trail, step);
+	const onJump =
+		openPath !== null && (openPath === trail.path || [before, after].some((n) => n?.target.resolvedPath === openPath));
+	if (onJump) return null;
+	return [before, after].find((n) => n?.target.resolvedPath) ?? null;
+}
+
+/**
  * Where on `trail` the walk is once `filePath` is open, as a step, or null if
  * the note isn't on the trail. The walk stays put while the open note is one
  * of the current step's neighbours, so a context-note keeps its place with
