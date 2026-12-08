@@ -281,17 +281,50 @@
 	font-size: var(--font-ui-small);
 }
 
-/* Headings divide the trail, at their heading size */
+/* Headings divide the trail, at their heading size, with the rail running through */
 .wt-divider {
-	margin: var(--size-4-6) var(--size-4-2) var(--size-4-2);
-	padding-bottom: var(--size-2-2);
-	border-bottom: 1px solid var(--background-modifier-border);
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	padding: var(--size-4-6) var(--size-4-2) var(--size-4-2) var(--wt-gutter);
 	color: var(--text-normal);
 	line-height: var(--line-height-tight);
+	cursor: pointer;
 }
 
 .wt-timeline > .wt-divider:first-child {
-	margin-top: var(--size-4-2);
+	padding-top: var(--size-4-2);
+}
+
+.wt-divider::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(var(--wt-rail-x) - var(--wt-rail-width) / 2);
+	width: var(--wt-rail-width);
+	background: var(--text-faint);
+}
+
+/* The underline starts at the text, not across the rail */
+.wt-divider::after {
+	content: '';
+	position: absolute;
+	left: var(--wt-gutter);
+	right: var(--size-4-2);
+	bottom: 0;
+	height: 1px;
+	background: var(--background-modifier-border);
+}
+
+.wt-divider.is-transition {
+	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+}
+
+.wt-divider.is-transition::before {
+	--wt-rail-width: 3px;
+	background: var(--interactive-accent);
 }
 
 .wt-divider-h1 { font-size: var(--h1-size); font-weight: var(--h1-weight); color: var(--h1-color); }
@@ -300,6 +333,59 @@
 .wt-divider-h4 { font-size: var(--h4-size); font-weight: var(--h4-weight); color: var(--h4-color); }
 .wt-divider-h5 { font-size: var(--h5-size); font-weight: var(--h5-weight); color: var(--h5-color); }
 .wt-divider-h6 { font-size: var(--h6-size); font-weight: var(--h6-weight); color: var(--h6-color); }
+
+.wt-divider:hover,
+.wt-divider:focus-visible {
+	color: var(--text-accent);
+}
+
+/* The collapse chevron sits on the rail as a marker, centred on the heading text */
+.wt-divider-icon {
+	position: absolute;
+	top: var(--size-4-6);
+	bottom: var(--size-4-2);
+	left: calc(var(--wt-rail-x) - var(--wt-dot-heading) / 2);
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	--wt-dot-heading: 18px;
+}
+
+.wt-timeline > .wt-divider:first-child .wt-divider-icon {
+	top: var(--size-4-2);
+}
+
+.wt-divider-icon svg {
+	box-sizing: border-box;
+	width: var(--wt-dot-heading);
+	height: var(--wt-dot-heading);
+	padding: 2px;
+	border: 2px solid var(--text-muted);
+	border-radius: 50%;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	stroke-width: 3;
+}
+
+.wt-divider:hover .wt-divider-icon svg {
+	border-color: var(--text-accent);
+	color: var(--text-accent);
+}
+
+.wt-divider-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wt-divider-count {
+	flex-shrink: 0;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+}
 
 /* Other trails through this note */
 .wt-crossroads {
@@ -339,46 +425,4 @@
 
 .wt-muted {
 	color: var(--text-faint);
-}
-
-/* Collapsible sections */
-.wt-divider {
-	display: flex;
-	align-items: center;
-	gap: var(--size-2-2);
-	cursor: pointer;
-}
-
-.wt-divider:hover,
-.wt-divider:focus-visible {
-	color: var(--text-accent);
-}
-
-.wt-divider-icon {
-	display: flex;
-	flex-shrink: 0;
-}
-
-.wt-divider-icon {
-	color: var(--text-faint);
-}
-
-.wt-divider-icon svg {
-	width: 0.8em;
-	height: 0.8em;
-}
-
-.wt-divider-text {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.wt-divider-count {
-	flex-shrink: 0;
-	color: var(--text-faint);
-	font-size: var(--font-ui-smaller);
-	font-weight: var(--font-normal);
 }
