@@ -5,6 +5,8 @@ import { nodesInSection, sectionEnd } from '../trail/sections';
 import { transitionRange } from '../trail/walk';
 import type { LoadedTrail } from './vault-trails';
 
+export type TextSize = 'small' | 'medium' | 'large';
+
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;
 
@@ -17,6 +19,10 @@ export interface TimelineOptions {
 	nodeIndex: number | null;
 	/** Hide context-notes: the plain node list. */
 	outline: boolean;
+	/** Text size presets for nodes, node-context and context-notes. */
+	nodeSize: TextSize;
+	nodeContextSize: TextSize;
+	contextSize: TextSize;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
 	/** Start lines of the headings whose sections the reader has collapsed. */
@@ -35,7 +41,14 @@ export interface TimelineOptions {
  */
 export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTMLElement | null {
 	const { trail } = opts.loaded;
-	const list = parent.createDiv({ cls: 'wt-timeline' });
+	const list = parent.createDiv({
+		cls: [
+			'wt-timeline',
+			`wt-nodes-${opts.nodeSize}`,
+			`wt-node-context-${opts.nodeContextSize}`,
+			`wt-context-${opts.contextSize}`,
+		],
+	});
 	const range = transitionRange(trail, opts.nodeIndex);
 	let transitionStart: HTMLElement | null = null;
 	/** Blocks before this index are inside a collapsed section. */

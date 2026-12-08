@@ -1,8 +1,8 @@
-import { Component, debounce, ItemView, Keymap, MarkdownView, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
-import { renderTimeline } from './timeline';
+import { renderTimeline, TextSize } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
@@ -15,6 +15,21 @@ interface WalkState {
 	nodeIndex: number | null;
 	/** Hide context-notes and show only the nodes. */
 	outline: boolean;
+	nodeSize: TextSize;
+	nodeContextSize: TextSize;
+	contextSize: TextSize;
+}
+
+type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
+
+const TEXT_SIZES: { size: TextSize; label: string }[] = [
+	{ size: 'small', label: 'Small' },
+	{ size: 'medium', label: 'Medium' },
+	{ size: 'large', label: 'Large' },
+];
+
+function textSize(value: unknown): TextSize {
+	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
 
 /**
@@ -22,7 +37,7 @@ interface WalkState {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false };
+	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -96,6 +111,9 @@ export class TrailSidebarView extends ItemView {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			nodeIndex: typeof s.nodeIndex === 'number' ? s.nodeIndex : null,
 			outline: s.outline === true,
+			nodeSize: textSize(s.nodeSize),
+			nodeContextSize: textSize(s.nodeContextSize),
+			contextSize: textSize(s.contextSize),
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
@@ -178,6 +196,9 @@ export class TrailSidebarView extends ItemView {
 			loaded: active,
 			nodeIndex: this.walk.nodeIndex,
 			outline: this.walk.outline,
+			nodeSize: this.walk.nodeSize,
+			nodeContextSize: this.walk.nodeContextSize,
+			contextSize: this.walk.contextSize,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
@@ -209,6 +230,7 @@ export class TrailSidebarView extends ItemView {
 			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
 		});
 		this.iconButton(top, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
+		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
 		this.iconButton(top, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
 		this.iconButton(top, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
 		const outline = top.createEl('button', {
@@ -339,6 +361,32 @@ export class TrailSidebarView extends ItemView {
 		editor.setSelection(from, to);
 		editor.scrollIntoView({ from, to }, true);
 		editor.focus();
+	}
+
+	/** A menu with a size each for nodes, node-context and context-notes. */
+	private showTextSizeMenu(evt: MouseEvent): void {
+		const menu = new Menu();
+		const group = (title: string, key: SizeKey) => {
+			menu.addItem((item) => item.setTitle(title).setIsLabel(true));
+			for (const { size, label } of TEXT_SIZES) {
+				menu.addItem((item) =>
+					item
+						.setTitle(label)
+						.setChecked(this.walk[key] === size)
+						.onClick(() => {
+							this.walk[key] = size;
+							this.app.workspace.requestSaveLayout();
+							this.render(false);
+						}),
+				);
+			}
+		};
+		group('Nodes', 'nodeSize');
+		menu.addSeparator();
+		group('Node-context', 'nodeContextSize');
+		menu.addSeparator();
+		group('Context-notes', 'contextSize');
+		menu.showAtMouseEvent(evt);
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
