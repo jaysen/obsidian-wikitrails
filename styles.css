@@ -526,35 +526,44 @@
 	background: var(--background-modifier-hover);
 }
 
-/* Selected: the whole bubble fills with the accent (both bubble styles) */
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current {
+/* Selected: the whole row or bubble fills with the accent (every style) */
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current {
 	border-color: var(--interactive-accent);
 	border-radius: var(--radius-l);
 	background: var(--interactive-accent);
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
 
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current,
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-node-label,
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-body,
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a,
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current .wt-toggle {
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current,
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-node-label,
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-body,
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a,
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current .wt-toggle {
 	color: var(--text-on-accent);
 }
 
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a {
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a {
 	text-decoration: underline;
 }
 
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-num {
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-num {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 	color: var(--interactive-accent);
 }
 
-:is(.wt-style-bubbles, .wt-style-rail-bubbles) .wt-context.is-current .wt-dot {
+:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-context.is-current .wt-dot {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
+}
+
+/* Rail: inside the filled row the rail shows as a faint on-accent line */
+.wt-style-rail .wt-row.is-current {
+	border-radius: var(--radius-m);
+}
+
+.wt-style-rail .wt-row.is-current::before {
+	background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
 }
 
 /* Headings sit between bubbles as plain labels, chevron inline */
