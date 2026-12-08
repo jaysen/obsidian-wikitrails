@@ -259,26 +259,30 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: stepCounter(trail, step),
 		});
-		this.iconButton(top, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
 		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
-		this.iconButton(top, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
-		this.iconButton(top, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
-		const outline = top.createEl('button', {
-			cls: 'clickable-icon wt-outline-toggle',
-			attr: { 'aria-label': this.walk.outline ? 'Show context-notes' : 'Show nodes only' },
+
+		// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
+		const nav = header.createDiv({ cls: 'wt-walk' });
+		const steps = nav.createDiv({ cls: 'wt-walk-steps' });
+		this.walkButton(steps, 'wt-prev', 'Previous', -1);
+		this.walkButton(steps, 'wt-next', 'Next', 1);
+		nav.createDiv({ cls: 'wt-walk-divider' });
+		this.iconButton(nav, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
+		const start = stepAfter(trail, null, this.walk.outline);
+		const home = this.iconButton(nav, 'home', 'Go to the start', () => {
+			if (start !== null) void this.goToStep(active, start);
 		});
-		outline.toggleClass('is-active', this.walk.outline);
-		setIcon(outline, 'list');
-		outline.addEventListener('click', () => {
+		home.disabled = start === null || start === step;
+		this.iconButton(nav, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
+		this.iconButton(nav, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
+		const outline = this.iconButton(nav, 'list', this.walk.outline ? 'Show context-notes' : 'Show nodes only', () => {
 			this.walk.outline = !this.walk.outline;
 			this.app.workspace.requestSaveLayout();
 			// Refresh, not just render: a context-note step that's now hidden moves to its node.
 			void this.refresh(false);
 		});
-
-		const walkRow = header.createDiv({ cls: 'wt-walk' });
-		this.walkButton(walkRow, 'wt-prev', 'Previous', -1);
-		this.walkButton(walkRow, 'wt-next', 'Next', 1);
+		outline.addClass('wt-outline-toggle');
+		outline.toggleClass('is-active', this.walk.outline);
 
 		const left = step === null ? null : neighbours(trail, step).before;
 		if (this.offTrail && step !== null && left) {
@@ -293,10 +297,11 @@ export class TrailSidebarView extends ItemView {
 
 	/** A walk button: the arrow sits on the side it walks towards. */
 	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
+		// The label hides when the toolbar is narrow (styles.css), so the button keeps its name for screen readers.
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, attr: { 'aria-label': text } });
 		const arrow = () => setIcon(button.createSpan({ cls: 'wt-walk-icon' }), delta < 0 ? 'arrow-left' : 'arrow-right');
 		if (delta < 0) arrow();
-		button.createSpan({ text });
+		button.createSpan({ cls: 'wt-walk-label', text });
 		if (delta > 0) arrow();
 		button.disabled = this.neighbourStep(delta) === null;
 		button.addEventListener('click', () => this.walkBy(delta));
@@ -352,10 +357,11 @@ export class TrailSidebarView extends ItemView {
 		this.render(false);
 	}
 
-	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): void {
+	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): HTMLButtonElement {
 		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
 		setIcon(button, icon);
 		button.addEventListener('click', onClick);
+		return button;
 	}
 
 	/**
