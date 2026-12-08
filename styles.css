@@ -68,19 +68,55 @@
 	cursor: pointer;
 }
 
-/* Timeline */
+/*
+ * Timeline: a rail down the left. Nodes are numbered badges on the rail,
+ * context-notes are small dots on it, and the transition turns it accent.
+ */
 .wt-timeline {
-	padding: var(--size-4-2) 0;
+	--wt-rail-x: 20px;
+	--wt-rail-width: 2px;
+	--wt-gutter: 40px;
+	--wt-badge: 22px;
+	--wt-dot: 9px;
+	--wt-node-line: 22px;
+	--wt-context-line: 18px;
+	--wt-node-pad: 10px;
+	--wt-context-pad: 6px;
+	padding: var(--size-4-2) var(--size-4-2) var(--size-4-4);
 }
 
 .wt-row {
-	padding: var(--size-2-1) var(--size-4-3);
-	border-left: 3px solid transparent;
+	position: relative;
+	padding: var(--wt-pad) var(--size-4-2) var(--wt-pad) var(--wt-gutter);
+	border-radius: var(--radius-s);
+}
+
+.wt-node {
+	--wt-pad: var(--wt-node-pad);
+}
+
+.wt-context {
+	--wt-pad: var(--wt-context-pad);
+}
+
+.wt-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+/* The rail: each row draws its own piece, so rows sit flush (padding, never margin) */
+.wt-row::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(var(--wt-rail-x) - var(--wt-rail-width) / 2);
+	width: var(--wt-rail-width);
+	background: var(--text-faint);
 }
 
 .wt-line {
 	display: flex;
-	align-items: baseline;
+	align-items: flex-start;
 	gap: var(--size-4-2);
 }
 
@@ -88,19 +124,37 @@
 	margin-left: auto;
 	padding: 0 var(--size-2-1);
 	flex-shrink: 0;
+	align-self: center;
 }
 
-.wt-num,
-.wt-dot {
-	flex-shrink: 0;
-	min-width: 1.2em;
-	text-align: right;
-	color: var(--text-muted);
+/* Nodes stand out: a numbered badge and a bold label */
+.wt-num {
+	position: absolute;
+	top: var(--wt-pad);
+	left: calc(var(--wt-rail-x) - var(--wt-badge) / 2);
+	z-index: 1;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--wt-badge);
+	height: var(--wt-badge);
+	border: 2px solid var(--text-muted);
+	border-radius: 50%;
+	background: var(--background-primary);
+	color: var(--text-normal);
+	font-size: var(--font-smallest);
+	font-weight: var(--font-bold);
 	font-variant-numeric: tabular-nums;
+	line-height: 1;
 }
 
-/* Nodes stand out */
+.wt-node .wt-line {
+	line-height: var(--wt-node-line);
+}
+
 .wt-node .wt-node-label {
+	font-size: var(--font-ui-medium);
 	font-weight: var(--font-semibold);
 	color: var(--text-normal);
 	text-decoration: none;
@@ -111,21 +165,56 @@
 	text-decoration: underline;
 }
 
+.wt-node.is-unresolved .wt-num {
+	border-style: dashed;
+}
+
 .wt-node.is-unresolved .wt-node-label {
 	opacity: 0.6;
 	font-style: italic;
 }
 
-.wt-node.is-current .wt-num,
+/* The current node stands out most */
+.wt-node.is-current .wt-num {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
 .wt-node.is-current .wt-node-label {
 	color: var(--text-accent);
 	font-weight: var(--font-bold);
 }
 
-/* Other context-notes are lighter */
+/* Node-context, when shown */
+.wt-node .wt-body {
+	margin-top: var(--size-2-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+/* Context-notes: a small dot on the rail, lighter text */
+.wt-dot {
+	position: absolute;
+	top: calc(var(--wt-pad) + (var(--wt-context-line) - var(--wt-dot)) / 2);
+	left: calc(var(--wt-rail-x) - var(--wt-dot) / 2);
+	z-index: 1;
+	box-sizing: border-box;
+	width: var(--wt-dot);
+	height: var(--wt-dot);
+	border: 2px solid var(--text-muted);
+	border-radius: 50%;
+	background: var(--background-primary);
+	font-size: 0;
+}
+
 .wt-context {
-	color: var(--text-faint);
-	font-size: var(--font-smallest);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.wt-context .wt-line {
+	line-height: var(--wt-context-line);
 }
 
 .wt-head {
@@ -155,19 +244,19 @@
 	padding-left: var(--size-4-5);
 }
 
-.wt-body,
-.wt-children {
-	margin-left: calc(1.2em + var(--size-4-2));
-}
-
-.wt-node .wt-body {
-	color: var(--text-muted);
-}
-
-/* The transition is highlighted in place */
+/* The transition is highlighted in place: accent rail, tinted rows, full-contrast text */
 .wt-row.is-transition {
-	border-left-color: var(--interactive-accent);
-	background: var(--background-modifier-hover);
+	border-radius: 0;
+	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+}
+
+.wt-row.is-transition::before {
+	--wt-rail-width: 3px;
+	background: var(--interactive-accent);
+}
+
+.wt-context.is-transition .wt-dot {
+	border-color: var(--interactive-accent);
 }
 
 .wt-context.is-transition,
@@ -176,16 +265,25 @@
 	font-size: var(--font-ui-small);
 }
 
-/* Headings become thin dividers */
+/* Headings divide the trail, at their heading size */
 .wt-divider {
-	margin: var(--size-4-2) var(--size-4-3) var(--size-2-1);
-	padding-bottom: var(--size-2-1);
+	margin: var(--size-4-6) var(--size-4-2) var(--size-4-2);
+	padding-bottom: var(--size-2-2);
 	border-bottom: 1px solid var(--background-modifier-border);
-	color: var(--text-muted);
-	font-size: var(--font-smallest);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
+	color: var(--text-normal);
+	line-height: var(--line-height-tight);
 }
+
+.wt-timeline > .wt-divider:first-child {
+	margin-top: var(--size-4-2);
+}
+
+.wt-divider-h1 { font-size: var(--h1-size); font-weight: var(--h1-weight); color: var(--h1-color); }
+.wt-divider-h2 { font-size: var(--h2-size); font-weight: var(--h2-weight); color: var(--h2-color); }
+.wt-divider-h3 { font-size: var(--h3-size); font-weight: var(--h3-weight); color: var(--h3-color); }
+.wt-divider-h4 { font-size: var(--h4-size); font-weight: var(--h4-weight); color: var(--h4-color); }
+.wt-divider-h5 { font-size: var(--h5-size); font-weight: var(--h5-weight); color: var(--h5-color); }
+.wt-divider-h6 { font-size: var(--h6-size); font-weight: var(--h6-weight); color: var(--h6-color); }
 
 /* Other trails through this note */
 .wt-crossroads {
@@ -237,7 +335,7 @@
 
 .wt-divider:hover,
 .wt-divider:focus-visible {
-	color: var(--text-normal);
+	color: var(--text-accent);
 }
 
 .wt-divider-icon {
@@ -245,9 +343,13 @@
 	flex-shrink: 0;
 }
 
+.wt-divider-icon {
+	color: var(--text-faint);
+}
+
 .wt-divider-icon svg {
-	width: var(--icon-xs);
-	height: var(--icon-xs);
+	width: 0.8em;
+	height: 0.8em;
 }
 
 .wt-divider-text {
@@ -260,15 +362,7 @@
 
 .wt-divider-count {
 	flex-shrink: 0;
-	text-transform: none;
-	letter-spacing: normal;
 	color: var(--text-faint);
-}
-
-.wt-divider-h2 {
-	padding-left: var(--size-4-2);
-}
-
-.wt-divider-h3 {
-	padding-left: var(--size-4-4);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
 }
