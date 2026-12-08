@@ -158,7 +158,8 @@ export class TrailSidebarView extends ItemView {
 
 	private render(scrollToTransition: boolean): void {
 		const el = this.contentEl;
-		const scrollTop = el.scrollTop;
+		// Only the body scrolls; the header is a fixed bar above it.
+		const scrollTop = el.querySelector('.wt-scroll')?.scrollTop ?? 0;
 		if (this.renderScope) this.removeChild(this.renderScope);
 		this.renderScope = this.addChild(new Component());
 		el.empty();
@@ -170,7 +171,8 @@ export class TrailSidebarView extends ItemView {
 		}
 
 		this.renderHeader(el, active);
-		const transition = renderTimeline(el, {
+		const body = el.createDiv({ cls: 'wt-scroll' });
+		const transition = renderTimeline(body, {
 			app: this.app,
 			component: this.renderScope,
 			loaded: active,
@@ -182,10 +184,10 @@ export class TrailSidebarView extends ItemView {
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
 		});
-		this.renderCrossroads(el);
+		this.renderCrossroads(body);
 
 		if (scrollToTransition && transition) transition.scrollIntoView({ block: 'nearest' });
-		else el.scrollTop = scrollTop;
+		else body.scrollTop = scrollTop;
 	}
 
 	private renderHeader(el: HTMLElement, active: LoadedTrail): void {

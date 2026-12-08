@@ -1,8 +1,18 @@
 /* Wiki trails sidebar: docs/sidebar-design-2.md */
 
 .wt-sidebar {
+	display: flex;
+	flex-direction: column;
 	padding: 0;
+	overflow: hidden;
 	font-size: var(--font-ui-small);
+}
+
+/* Everything below the header scrolls; the header stays put */
+.wt-scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
 }
 
 .wt-empty {
@@ -12,9 +22,7 @@
 
 /* Header: trail picker, count, walk buttons */
 .wt-header {
-	position: sticky;
-	top: 0;
-	z-index: 2;
+	flex-shrink: 0;
 	padding: var(--size-4-2) var(--size-4-3);
 	background: var(--background-secondary);
 	border-bottom: 1px solid var(--background-modifier-border);
