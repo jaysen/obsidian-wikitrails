@@ -49,10 +49,14 @@
 	color: var(--interactive-accent);
 }
 
-/* Previous and Next side by side; a disabled one keeps its space so the other doesn't shift */
+/*
+ * Previous and Next side by side, both as wide as the wider one (two equal
+ * columns, shrink-wrapped). A disabled one keeps its space so the other doesn't shift.
+ */
 .wt-walk {
-	display: flex;
-	justify-content: flex-start;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	width: fit-content;
 	gap: var(--size-4-2);
 	margin-top: var(--size-4-2);
 }
