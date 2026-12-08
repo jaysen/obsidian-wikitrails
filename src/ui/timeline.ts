@@ -69,7 +69,7 @@ function renderHeading(list: HTMLElement, block: HeadingBlock, index: number, op
 		attr: { role: 'button', tabindex: '0', 'aria-expanded': String(!collapsed) },
 	});
 	divider.toggleClass('is-collapsed', collapsed);
-	divider.addClass(`wt-divider-h${Math.min(block.level, 3)}`);
+	divider.addClass(`wt-divider-h${block.level}`);
 	setIcon(divider.createSpan({ cls: 'wt-divider-icon' }), collapsed ? 'chevron-right' : 'chevron-down');
 	divider.createSpan({ cls: 'wt-divider-text', text: block.text });
 	if (collapsed) {
