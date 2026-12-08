@@ -49,11 +49,66 @@
 	color: var(--interactive-accent);
 }
 
+/* The nav toolbar: Previous and Next filling the width, a divider, then edit, home and the view toggles */
 .wt-walk {
 	display: flex;
-	justify-content: space-between;
-	gap: var(--size-4-2);
+	align-items: center;
+	gap: var(--size-2-2);
 	margin-top: var(--size-4-2);
+}
+
+/*
+ * Previous and Next side by side in two equal columns that take the space
+ * the icons leave. A disabled one keeps its space so the other doesn't shift.
+ * When that space is too narrow for the labels, the buttons show only arrows.
+ */
+.wt-walk-steps {
+	flex: 1;
+	min-width: 0;
+	container-type: inline-size;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: var(--size-2-2);
+}
+
+.wt-walk-steps .wt-walk-button {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+@container (max-width: 210px) {
+	.wt-walk-label {
+		display: none;
+	}
+}
+
+.wt-walk-divider {
+	align-self: stretch;
+	width: 1px;
+	margin: var(--size-2-1) var(--size-2-2);
+	background: var(--background-modifier-border);
+}
+
+.wt-walk .clickable-icon:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.wt-walk-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--size-2-2);
+}
+
+.wt-walk-icon {
+	display: flex;
+}
+
+.wt-walk-icon svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
 }
 
 .wt-walk-button:disabled {

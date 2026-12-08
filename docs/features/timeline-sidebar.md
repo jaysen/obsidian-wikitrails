@@ -8,16 +8,29 @@ A fixed header, and a scrolling area below it with the timeline and the other tr
 
 ## Header
 
+Top row:
+
 | Control | What it does |
 |---|---|
 | Trail dropdown | Picks the active trail from the active trail, the open note (if it's a trail) and the trails through the open note |
 | `3/7` | Current node and node count. On a context-note it shows the jump: `3→4/7`, `→1/7` in the intro, `7→/7` in the outro. `–/7` before the walk starts |
+| Aa | **Text size**: the timeline style (Rail, Cards or Focus), then Small, Medium or Large for nodes, node-context and context-notes. Each size is the same in every group (13, 15 or 18px) |
+
+Nav toolbar, below it:
+
+| Control | What it does |
+|---|---|
+| ← Previous / Next → | Previous and next step, sharing the width the icons leave. Hidden at either end |
 | Pencil | **Open trail note**: opens the trail in edit mode, reusing its tab if it's open. Cmd/Ctrl-click opens a new tab |
-| Aa | **Text size**: Small, Medium or Large for nodes, node-context and context-notes. Each size is the same in every group (13, 15 or 18px) |
+| House | **Go to the start**: walks to the first step (the intro, or the first node with **Show nodes only** on). Dimmed when already there |
 | Chevrons out | **Expand all**: opens every section and shows every block in full |
 | Chevrons in | **Collapse all**: folds every section to its heading and cuts blocks to one line |
 | List | **Show nodes only**: hides context-notes, and the walk then steps node to node |
-| ◀ Previous / Next ▶ | Previous and next step. Hidden at either end |
+
+Below the toolbar:
+
+| Control | What it does |
+|---|---|
 | Off trail · back to N | Shown when the open note isn't on the active trail |
 
 ## Timeline
