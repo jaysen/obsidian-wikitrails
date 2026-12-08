@@ -5,6 +5,8 @@ import { nodesInSection, sectionEnd } from '../trail/sections';
 import type { LoadedTrail } from './vault-trails';
 
 export type TextSize = 'small' | 'medium' | 'large';
+/** Rail: a line down the left with badges and dots. Bubbles: each step in its own rounded card. */
+export type TimelineStyle = 'rail' | 'bubbles';
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;
@@ -22,6 +24,7 @@ export interface TimelineOptions {
 	nodeSize: TextSize;
 	nodeContextSize: TextSize;
 	contextSize: TextSize;
+	style: TimelineStyle;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
 	/** Start lines of the headings whose sections the reader has collapsed. */
@@ -47,6 +50,7 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 			`wt-nodes-${opts.nodeSize}`,
 			`wt-node-context-${opts.nodeContextSize}`,
 			`wt-context-${opts.contextSize}`,
+			`wt-style-${opts.style}`,
 		],
 	});
 	let currentRow: HTMLElement | null = null;

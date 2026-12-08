@@ -482,3 +482,101 @@
 	--wt-context-line: 26px;
 	--wt-context-pad: 8px;
 }
+
+/*
+ * Bubbles style: no rail. Each step is its own rounded card with a gap
+ * between, and the current step fills with the accent colour.
+ */
+.wt-timeline.wt-style-bubbles {
+	--wt-rail-x: calc(var(--wt-badge) / 2 + 10px);
+	--wt-gutter: calc(var(--wt-badge) + 18px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-3);
+}
+
+.wt-style-bubbles .wt-row::before,
+.wt-style-bubbles .wt-divider::before {
+	display: none;
+}
+
+.wt-style-bubbles .wt-row {
+	padding-right: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-primary);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	transition: background-color 120ms ease-in-out, border-color 120ms ease-in-out;
+}
+
+/* Context-notes are quieter bubbles: inset, no border, tinted */
+.wt-style-bubbles .wt-context {
+	margin-left: var(--size-4-4);
+	border-color: transparent;
+	background: var(--background-secondary);
+	box-shadow: none;
+}
+
+.wt-style-bubbles .wt-row:hover {
+	border-color: var(--interactive-accent);
+	background: var(--background-primary-alt);
+}
+
+.wt-style-bubbles .wt-context:hover {
+	background: var(--background-modifier-hover);
+}
+
+/* Selected: the whole bubble fills with the accent */
+.wt-style-bubbles .wt-row.is-current {
+	border-color: var(--interactive-accent);
+	border-radius: var(--radius-l);
+	background: var(--interactive-accent);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+
+.wt-style-bubbles .wt-row.is-current,
+.wt-style-bubbles .wt-node.is-current .wt-node-label,
+.wt-style-bubbles .wt-node.is-current .wt-body,
+.wt-style-bubbles .wt-row.is-current a,
+.wt-style-bubbles .wt-row.is-current .wt-toggle {
+	color: var(--text-on-accent);
+}
+
+.wt-style-bubbles .wt-row.is-current a {
+	text-decoration: underline;
+}
+
+.wt-style-bubbles .wt-node.is-current .wt-num {
+	border-color: var(--text-on-accent);
+	background: var(--text-on-accent);
+	color: var(--interactive-accent);
+}
+
+.wt-style-bubbles .wt-context.is-current .wt-dot {
+	border-color: var(--text-on-accent);
+	background: var(--text-on-accent);
+}
+
+/* Headings sit between bubbles as plain labels, chevron inline */
+.wt-style-bubbles .wt-divider {
+	padding: var(--size-4-4) var(--size-4-2) var(--size-2-2);
+}
+
+.wt-style-bubbles > .wt-divider:first-child {
+	padding-top: 0;
+}
+
+.wt-style-bubbles .wt-divider::after {
+	left: var(--size-4-2);
+}
+
+.wt-style-bubbles .wt-divider-icon {
+	position: static;
+}
+
+.wt-style-bubbles .wt-divider-icon svg {
+	border: none;
+	background: none;
+	padding: 0;
+}

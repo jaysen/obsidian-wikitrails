@@ -11,7 +11,7 @@ import {
 	stepBefore,
 	stepCounter,
 } from '../trail/walk';
-import { renderTimeline, TextSize } from './timeline';
+import { renderTimeline, TextSize, TimelineStyle } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
@@ -27,6 +27,7 @@ interface WalkState {
 	nodeSize: TextSize;
 	nodeContextSize: TextSize;
 	contextSize: TextSize;
+	style: TimelineStyle;
 }
 
 type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
@@ -37,6 +38,15 @@ const TEXT_SIZES: { size: TextSize; label: string }[] = [
 	{ size: 'large', label: 'Large' },
 ];
 
+const STYLES: { style: TimelineStyle; label: string }[] = [
+	{ style: 'rail', label: 'Rail' },
+	{ style: 'bubbles', label: 'Bubbles' },
+];
+
+function timelineStyle(value: unknown): TimelineStyle {
+	return STYLES.some((t) => t.style === value) ? (value as TimelineStyle) : 'rail';
+}
+
 function textSize(value: unknown): TextSize {
 	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
@@ -46,7 +56,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
+	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail' };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -123,6 +133,7 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: textSize(s.nodeSize),
 			nodeContextSize: textSize(s.nodeContextSize),
 			contextSize: textSize(s.contextSize),
+			style: timelineStyle(s.style),
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
@@ -214,6 +225,7 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: this.walk.nodeSize,
 			nodeContextSize: this.walk.nodeContextSize,
 			contextSize: this.walk.contextSize,
+			style: this.walk.style,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
@@ -368,9 +380,23 @@ export class TrailSidebarView extends ItemView {
 		editor.focus();
 	}
 
-	/** A menu with a size each for nodes, node-context and context-notes. */
+	/** A menu with the timeline style, then a size each for nodes, node-context and context-notes. */
 	private showTextSizeMenu(evt: MouseEvent): void {
 		const menu = new Menu();
+		menu.addItem((item) => item.setTitle('Style').setIsLabel(true));
+		for (const { style, label } of STYLES) {
+			menu.addItem((item) =>
+				item
+					.setTitle(label)
+					.setChecked(this.walk.style === style)
+					.onClick(() => {
+						this.walk.style = style;
+						this.app.workspace.requestSaveLayout();
+						this.render(false);
+					}),
+			);
+		}
+		menu.addSeparator();
 		const group = (title: string, key: SizeKey) => {
 			menu.addItem((item) => item.setTitle(title).setIsLabel(true));
 			for (const { size, label } of TEXT_SIZES) {
