@@ -5,11 +5,8 @@ import { nodesInSection, sectionEnd } from '../trail/sections';
 import type { LoadedTrail } from './vault-trails';
 
 export type TextSize = 'small' | 'medium' | 'large';
-/**
- * Rail: a line down the left with badges and dots. Bubbles: each step in its own rounded card.
- * Rail and bubbles: the rail, with each step's card joined to its badge.
- */
-export type TimelineStyle = 'rail' | 'bubbles' | 'rail-bubbles';
+/** Rail: a line down the left with badges and dots. Cards: the rail, with each step in a card joined to its badge. */
+export type TimelineStyle = 'rail' | 'cards';
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;

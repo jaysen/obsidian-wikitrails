@@ -40,8 +40,7 @@ const TEXT_SIZES: { size: TextSize; label: string }[] = [
 
 const STYLES: { style: TimelineStyle; label: string }[] = [
 	{ style: 'rail', label: 'Rail' },
-	{ style: 'bubbles', label: 'Bubbles' },
-	{ style: 'rail-bubbles', label: 'Rail and bubbles' },
+	{ style: 'cards', label: 'Cards' },
 ];
 
 function timelineStyle(value: unknown): TimelineStyle {

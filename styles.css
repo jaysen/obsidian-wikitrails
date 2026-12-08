@@ -483,76 +483,33 @@
 	--wt-context-pad: 8px;
 }
 
-/*
- * Bubbles style: no rail. Each step is its own rounded card with a gap
- * between, and the current step fills with the accent colour.
- */
-.wt-timeline.wt-style-bubbles {
-	--wt-rail-x: calc(var(--wt-badge) / 2 + 10px);
-	--wt-gutter: calc(var(--wt-badge) + 18px);
-	display: flex;
-	flex-direction: column;
-	gap: var(--size-4-2);
-	padding: var(--size-4-3);
-}
-
-.wt-style-bubbles .wt-row::before,
-.wt-style-bubbles .wt-divider::before {
-	display: none;
-}
-
-.wt-style-bubbles .wt-row {
-	padding-right: var(--size-4-3);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-l);
-	background: var(--background-primary);
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-	transition: background-color 120ms ease-in-out, border-color 120ms ease-in-out;
-}
-
-/* Context-notes are quieter bubbles: no border, tinted */
-.wt-style-bubbles .wt-context {
-	border-color: transparent;
-	background: var(--background-secondary);
-	box-shadow: none;
-}
-
-.wt-style-bubbles .wt-row:hover {
-	border-color: var(--interactive-accent);
-	background: var(--background-primary-alt);
-}
-
-.wt-style-bubbles .wt-context:hover {
-	background: var(--background-modifier-hover);
-}
-
-/* Selected: the whole row or bubble fills with the accent (every style) */
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current {
+/* Selected: the whole row or card fills with the accent (both styles) */
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current {
 	border-color: var(--interactive-accent);
 	border-radius: var(--radius-l);
 	background: var(--interactive-accent);
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
 
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current,
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-node-label,
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-body,
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a,
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current .wt-toggle {
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-node-label,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-body,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current .wt-toggle {
 	color: var(--text-on-accent);
 }
 
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-row.is-current a {
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a {
 	text-decoration: underline;
 }
 
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-node.is-current .wt-num {
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-num {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 	color: var(--interactive-accent);
 }
 
-:is(.wt-style-rail, .wt-style-bubbles, .wt-style-rail-bubbles) .wt-context.is-current .wt-dot {
+:is(.wt-style-rail, .wt-style-cards) .wt-context.is-current .wt-dot {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 }
@@ -566,56 +523,33 @@
 	background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
 }
 
-/* Headings sit between bubbles as plain labels, chevron inline */
-.wt-style-bubbles .wt-divider {
-	padding: var(--size-4-4) var(--size-4-2) var(--size-2-2);
-}
-
-.wt-style-bubbles > .wt-divider:first-child {
-	padding-top: 0;
-}
-
-.wt-style-bubbles .wt-divider::after {
-	left: var(--size-4-2);
-}
-
-.wt-style-bubbles .wt-divider-icon {
-	position: static;
-}
-
-.wt-style-bubbles .wt-divider-icon svg {
-	border: none;
-	background: none;
-	padding: 0;
-}
-
 /*
- * Rail and bubbles: the rail stays, rows sit flush so it runs unbroken, and
+ * Cards: the rail stays, rows sit flush so it runs unbroken, and
  * each row draws its card (::after) right of the gutter, with a short tick
  * (.wt-line::before) from the badge or dot to the card.
  */
-.wt-timeline.wt-style-rail-bubbles {
+.wt-timeline.wt-style-cards {
 	--wt-tick: 10px;
 	--wt-card-inset: 4px;
 	--wt-card-x: calc(var(--wt-rail-x) + var(--wt-badge) / 2 + var(--wt-tick));
 	--wt-gutter: calc(var(--wt-card-x) + var(--size-4-3));
 }
 
-.wt-style-rail-bubbles .wt-row {
+.wt-style-cards .wt-row {
 	padding-top: calc(var(--wt-pad) + var(--wt-card-inset));
 	padding-bottom: calc(var(--wt-pad) + var(--wt-card-inset));
 	padding-right: var(--size-4-4);
 	border-radius: 0;
 }
 
-.wt-style-rail-bubbles .wt-row,
-.wt-style-rail-bubbles .wt-row:hover,
-.wt-style-rail-bubbles .wt-row.is-current {
+.wt-style-cards .wt-row,
+.wt-style-cards .wt-row:hover,
+.wt-style-cards .wt-row.is-current {
 	background: none;
 	box-shadow: none;
 }
 
-.wt-style-rail-bubbles .wt-row::after {
+.wt-style-cards .wt-row::after {
 	content: '';
 	position: absolute;
 	z-index: -1;
@@ -631,16 +565,16 @@
 }
 
 /* Badges and dots sit at the card's padding, not the row's */
-.wt-style-rail-bubbles .wt-num {
+.wt-style-cards .wt-num {
 	top: calc(var(--wt-pad) + var(--wt-card-inset));
 }
 
-.wt-style-rail-bubbles .wt-dot {
+.wt-style-cards .wt-dot {
 	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-context-line) - var(--wt-dot)) / 2);
 }
 
 /* The tick from the rail marker to the card */
-.wt-style-rail-bubbles .wt-line::before {
+.wt-style-cards .wt-line::before {
 	content: '';
 	position: absolute;
 	left: calc(var(--wt-card-x) - var(--wt-tick) + 2px);
@@ -649,50 +583,50 @@
 	background: var(--text-faint);
 }
 
-.wt-style-rail-bubbles .wt-node .wt-line::before {
+.wt-style-cards .wt-node .wt-line::before {
 	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-badge) / 2 - 1px);
 }
 
-.wt-style-rail-bubbles .wt-context .wt-line::before {
+.wt-style-cards .wt-context .wt-line::before {
 	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-context-line) / 2 - 1px);
 }
 
 /* Context-notes: quieter cards, no border */
-.wt-style-rail-bubbles .wt-context::after {
+.wt-style-cards .wt-context::after {
 	border-color: transparent;
 	background: var(--background-secondary);
 	box-shadow: none;
 }
 
-.wt-style-rail-bubbles .wt-row:hover::after {
+.wt-style-cards .wt-row:hover::after {
 	border-color: var(--interactive-accent);
 }
 
 /* Selected: accent rail, tick and filled card */
-.wt-style-rail-bubbles .wt-row.is-current::after {
+.wt-style-cards .wt-row.is-current::after {
 	border-color: var(--interactive-accent);
 	background: var(--interactive-accent);
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
 
-.wt-style-rail-bubbles .wt-row.is-current .wt-line::before {
+.wt-style-cards .wt-row.is-current .wt-line::before {
 	background: var(--interactive-accent);
 }
 
 /* The badge sits on the rail, outside the card, so it keeps the rail's accent fill */
-.wt-style-rail-bubbles .wt-node.is-current .wt-num {
+.wt-style-cards .wt-node.is-current .wt-num {
 	border-color: var(--interactive-accent);
 	background: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
 
-.wt-style-rail-bubbles .wt-context.is-current .wt-dot {
+.wt-style-cards .wt-context.is-current .wt-dot {
 	border-color: var(--interactive-accent);
 	background: var(--interactive-accent);
 }
 
 /* Headings: a dotted rule instead of a solid one */
-.wt-style-rail-bubbles .wt-divider::after {
+.wt-style-cards .wt-divider::after {
 	height: 0;
 	border-bottom: 1px dashed var(--background-modifier-border);
 	background: none;
