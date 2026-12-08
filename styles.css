@@ -484,42 +484,42 @@
 }
 
 /* Selected: the whole row or card fills with the accent (both styles) */
-:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current {
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current {
 	border-color: var(--interactive-accent);
 	border-radius: var(--radius-l);
 	background: var(--interactive-accent);
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
 
-:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current,
-:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-node-label,
-:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-body,
-:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a,
-:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current .wt-toggle {
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current,
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-node-label,
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-body,
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current a,
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current .wt-toggle {
 	color: var(--text-on-accent);
 }
 
-:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a {
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current a {
 	text-decoration: underline;
 }
 
-:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-num {
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-num {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 	color: var(--interactive-accent);
 }
 
-:is(.wt-style-rail, .wt-style-cards) .wt-context.is-current .wt-dot {
+:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-context.is-current .wt-dot {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 }
 
 /* Rail: inside the filled row the rail shows as a faint on-accent line */
-.wt-style-rail .wt-row.is-current {
+:is(.wt-style-rail, .wt-style-focus) .wt-row.is-current {
 	border-radius: var(--radius-m);
 }
 
-.wt-style-rail .wt-row.is-current::before {
+:is(.wt-style-rail, .wt-style-focus) .wt-row.is-current::before {
 	background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
 }
 
@@ -633,4 +633,64 @@
 	height: 0;
 	border-bottom: 1px dashed var(--background-modifier-border);
 	background: none;
+}
+
+/*
+ * Focus: the rail, with each step sized by its distance from the current
+ * step (--wt-distance, in steps, set by the timeline). The current step is
+ * largest; sizes fall off with each step away, down to a floor.
+ */
+.wt-style-focus.has-current .wt-row {
+	--wt-scale: max(0.8, 1.25 - 0.13 * var(--wt-distance, 0));
+}
+
+.wt-style-focus .wt-row {
+	--wt-scale: 1;
+}
+
+.wt-style-focus .wt-node {
+	--wt-pad: calc(var(--wt-node-pad) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-context {
+	--wt-pad: calc(var(--wt-context-pad) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-node .wt-node-label {
+	font-size: calc(var(--wt-node-font) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-node .wt-body {
+	font-size: calc(var(--wt-node-context-font) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-context {
+	font-size: calc(var(--wt-context-font) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-node .wt-line {
+	line-height: calc(var(--wt-node-line) * var(--wt-scale));
+}
+
+.wt-style-focus .wt-context .wt-line {
+	line-height: calc(var(--wt-context-line) * var(--wt-scale));
+}
+
+/* Markers grow with their row and stay centred on the rail and on the first line */
+.wt-style-focus .wt-num {
+	top: calc(var(--wt-pad) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
+	transform: scale(var(--wt-scale));
+}
+
+.wt-style-focus .wt-num:hover {
+	transform: scale(calc(var(--wt-scale) * 1.12));
+}
+
+.wt-style-focus .wt-dot {
+	top: calc(var(--wt-pad) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
+	transform: scale(var(--wt-scale));
+}
+
+.wt-style-focus .wt-dot:hover {
+	transform: scale(calc(var(--wt-scale) * 1.4));
 }
