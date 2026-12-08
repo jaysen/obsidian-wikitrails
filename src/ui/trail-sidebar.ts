@@ -205,6 +205,7 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
 		});
+		this.iconButton(top, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
 		this.iconButton(top, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
 		this.iconButton(top, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
 		const outline = top.createEl('button', {
@@ -302,10 +303,16 @@ export class TrailSidebarView extends ItemView {
 		this.render(false);
 	}
 
-	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void): void {
+	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): void {
 		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
 		setIcon(button, icon);
 		button.addEventListener('click', onClick);
+	}
+
+	/** Opens the trail note for editing; Mod-click opens it in a new tab. The walk position is kept. */
+	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<void> {
+		const file = this.app.vault.getFileByPath(loaded.trail.path);
+		if (file) await this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file);
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
