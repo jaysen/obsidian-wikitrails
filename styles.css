@@ -594,10 +594,10 @@
 	--wt-marker-line: var(--wt-context-line);
 }
 
-/* Context-notes: quieter cards, no border */
+/* Context-notes: quieter cards, no border, a faint tint unlike both the nodes' cards and the sidebar */
 .wt-style-cards .wt-context::after {
 	border-color: transparent;
-	background: var(--background-secondary);
+	background: color-mix(in srgb, var(--text-normal) 5%, var(--background-secondary));
 	box-shadow: none;
 }
 
