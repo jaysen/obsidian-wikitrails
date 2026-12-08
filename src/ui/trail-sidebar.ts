@@ -1,7 +1,16 @@
 import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
-import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
+import {
+	blockOfNode,
+	clampStep,
+	neighbours,
+	nodesTargeting,
+	positionForNote,
+	stepAfter,
+	stepBefore,
+	stepCounter,
+} from '../trail/walk';
 import { renderTimeline, TextSize } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
@@ -11,9 +20,9 @@ export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 interface WalkState {
 	/** The trail picked in the dropdown. */
 	trailPath: string | null;
-	/** The walk position. An index, not a note, so a repeated note is unambiguous. */
-	nodeIndex: number | null;
-	/** Hide context-notes and show only the nodes. */
+	/** The walk position: a step, as a block index. An index, not a note, so a repeated note is unambiguous. */
+	step: number | null;
+	/** Hide context-notes and show only the nodes. The walk then steps through nodes only. */
 	outline: boolean;
 	nodeSize: TextSize;
 	nodeContextSize: TextSize;
@@ -37,11 +46,11 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
+	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
-	/** The trail and node last drawn, to tell when the walk has arrived somewhere new. */
+	/** The trail and step last drawn, to tell when the walk has arrived somewhere new. */
 	private shownAt = '';
 	private active: LoadedTrail | null = null;
 	/** Trails in the dropdown: the active one, the open note if it's a trail, and the trails through the open note. */
@@ -87,7 +96,7 @@ export class TrailSidebarView extends ItemView {
 		);
 		this.registerEvent(
 			vault.on('delete', (file) => {
-				if (file.path === this.walk.trailPath) this.walk = { ...this.walk, trailPath: null, nodeIndex: null };
+				if (file.path === this.walk.trailPath) this.walk = { ...this.walk, trailPath: null, step: null };
 				this.requestRefresh();
 			}),
 		);
@@ -109,7 +118,7 @@ export class TrailSidebarView extends ItemView {
 		const s = (state ?? {}) as Partial<WalkState>;
 		this.walk = {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
-			nodeIndex: typeof s.nodeIndex === 'number' ? s.nodeIndex : null,
+			step: typeof s.step === 'number' ? s.step : null,
 			outline: s.outline === true,
 			nodeSize: textSize(s.nodeSize),
 			nodeContextSize: textSize(s.nodeContextSize),
@@ -119,14 +128,18 @@ export class TrailSidebarView extends ItemView {
 		await this.refresh(true);
 	}
 
-	/** Walks one node forward or back. Returns false when there's nowhere to go. */
-	step(delta: 1 | -1): boolean {
-		if (!this.active) return false;
-		const { nodeIndex } = this.walk;
-		const target = nodeIndex === null ? (delta > 0 ? 0 : -1) : nodeIndex + delta;
-		if (target < 0 || target >= this.active.trail.nodes.length) return false;
-		void this.openNode(this.active, target);
+	/** Walks one step forward or back. Returns false when there's nowhere to go. */
+	walkBy(delta: 1 | -1): boolean {
+		const target = this.neighbourStep(delta);
+		if (!this.active || target === null) return false;
+		void this.goToStep(this.active, target);
 		return true;
+	}
+
+	private neighbourStep(delta: 1 | -1): number | null {
+		if (!this.active) return null;
+		const { step, outline } = this.walk;
+		return delta > 0 ? stepAfter(this.active.trail, step, outline) : stepBefore(this.active.trail, step, outline);
 	}
 
 	/** Re-reads the trails and works out where the walk is, then redraws. */
@@ -144,25 +157,27 @@ export class TrailSidebarView extends ItemView {
 		if (token !== this.refreshToken) return;
 
 		const trailPath = active?.trail.path ?? null;
-		let nodeIndex = active ? clampNodeIndex(active.trail, this.walk.nodeIndex) : null;
+		let step = active ? clampStep(active.trail, this.walk.step, this.walk.outline) : null;
 		this.offTrail = false;
 		if (active && notePath !== null && notePath !== active.trail.path) {
-			const position = positionForNote(active.trail, notePath, nodeIndex);
-			if (position === null) this.offTrail = nodeIndex !== null;
-			else nodeIndex = position;
+			const position = positionForNote(active.trail, notePath, step);
+			// In the intro there's no node to have left, so no note is off trail.
+			if (position === null) this.offTrail = step !== null && neighbours(active.trail, step).before !== null;
+			else step = position;
 		}
 
 		const trailChanged = trailPath !== this.walk.trailPath;
-		const moved = trailChanged || nodeIndex !== this.walk.nodeIndex;
+		const moved = trailChanged || step !== this.walk.step;
 		if (trailChanged) this.resetBlockState();
-		this.walk = { ...this.walk, trailPath, nodeIndex };
+		this.walk = { ...this.walk, trailPath, step };
 		if (moved) this.app.workspace.requestSaveLayout();
 		// The walk never disappears into a collapsed section: arriving opens it.
-		const at = `${trailPath ?? ''}#${nodeIndex ?? ''}`;
+		const at = `${trailPath ?? ''}#${step ?? ''}`;
 		const arrived = at !== this.shownAt;
 		this.shownAt = at;
-		const range = active && arrived ? transitionRange(active.trail, nodeIndex) : null;
-		if (active && range) for (const line of sectionsContaining(active.trail, range.to)) this.collapsed.delete(line);
+		if (active && arrived && step !== null) {
+			for (const line of sectionsContaining(active.trail, step)) this.collapsed.delete(line);
+		}
 
 		this.active = active;
 		this.choices = uniqueTrails([active, own, ...through]);
@@ -174,7 +189,7 @@ export class TrailSidebarView extends ItemView {
 		return loaded.find((t) => t?.trail.path === path) ?? (await loadTrailAt(this.app, path));
 	}
 
-	private render(scrollToTransition: boolean): void {
+	private render(scrollToCurrent: boolean): void {
 		const el = this.contentEl;
 		// Only the body scrolls; the header is a fixed bar above it.
 		const scrollTop = el.querySelector('.wt-scroll')?.scrollTop ?? 0;
@@ -190,11 +205,11 @@ export class TrailSidebarView extends ItemView {
 
 		this.renderHeader(el, active);
 		const body = el.createDiv({ cls: 'wt-scroll' });
-		const transition = renderTimeline(body, {
+		const current = renderTimeline(body, {
 			app: this.app,
 			component: this.renderScope,
 			loaded: active,
-			nodeIndex: this.walk.nodeIndex,
+			step: this.walk.step,
 			outline: this.walk.outline,
 			nodeSize: this.walk.nodeSize,
 			nodeContextSize: this.walk.nodeContextSize,
@@ -202,19 +217,20 @@ export class TrailSidebarView extends ItemView {
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
+			onStep: (i) => void this.goToStep(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
 			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
 		});
 		this.renderCrossroads(body);
 
-		if (scrollToTransition && transition) transition.scrollIntoView({ block: 'nearest' });
+		if (scrollToCurrent && current) current.scrollIntoView({ block: 'nearest' });
 		else body.scrollTop = scrollTop;
 	}
 
 	private renderHeader(el: HTMLElement, active: LoadedTrail): void {
-		const { nodes } = active.trail;
-		const { nodeIndex } = this.walk;
+		const { trail } = active;
+		const { step } = this.walk;
 		const header = el.createDiv({ cls: 'wt-header' });
 
 		const top = header.createDiv({ cls: 'wt-header-top' });
@@ -227,7 +243,7 @@ export class TrailSidebarView extends ItemView {
 
 		top.createSpan({
 			cls: 'wt-count',
-			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
+			text: stepCounter(trail, step),
 		});
 		this.iconButton(top, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
 		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
@@ -242,43 +258,32 @@ export class TrailSidebarView extends ItemView {
 		outline.addEventListener('click', () => {
 			this.walk.outline = !this.walk.outline;
 			this.app.workspace.requestSaveLayout();
-			this.render(false);
+			// Refresh, not just render: a context-note step that's now hidden moves to its node.
+			void this.refresh(false);
 		});
 
 		const walkRow = header.createDiv({ cls: 'wt-walk' });
-		const prev = nodeIndex === null ? undefined : nodes[nodeIndex - 1];
-		const next = nodes[nodeIndex === null ? 0 : nodeIndex + 1];
-		this.walkButton(walkRow, 'wt-prev', prev, '◀ ', '', () => this.step(-1));
-		this.walkButton(walkRow, 'wt-next', next, '', ' ▶', () => this.step(1));
+		this.walkButton(walkRow, 'wt-prev', '◀ Previous', -1);
+		this.walkButton(walkRow, 'wt-next', 'Next ▶', 1);
 
-		const current = nodeIndex === null ? undefined : nodes[nodeIndex];
-		if (this.offTrail && current) {
+		const left = step === null ? null : neighbours(trail, step).before;
+		if (this.offTrail && step !== null && left) {
 			const off = header.createDiv({ cls: 'wt-off-trail' });
 			off.createSpan({ text: 'Off trail · ' });
-			off.createEl('a', { text: `back to ${current.index + 1} ${current.target.label}` }).addEventListener(
+			off.createEl('a', { text: `back to ${left.index + 1} ${left.target.label}` }).addEventListener(
 				'click',
-				() => void this.openNode(active, current.index),
+				() => void this.goToStep(active, step),
 			);
 		}
 	}
 
-	private walkButton(
-		row: HTMLElement,
-		cls: string,
-		node: NodeBlock | undefined,
-		before: string,
-		after: string,
-		onClick: () => void,
-	): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
-		// The label goes in its own span: Obsidian centres button content with flexbox, which defeats text-overflow.
-		if (node) button.createSpan({ cls: 'wt-walk-label', text: `${before}${node.target.label}${after}` });
-		button.disabled = node === undefined;
-		if (node) button.setAttr('aria-label', `${before ? 'Previous' : 'Next'}: ${node.target.label}`);
-		button.addEventListener('click', onClick);
+	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text });
+		button.disabled = this.neighbourStep(delta) === null;
+		button.addEventListener('click', () => this.walkBy(delta));
 	}
 
-	/** One line per other trail through the open note: `name ◀ previous · next ▶`. */
+	/** One line per other trail through the open note: `name ◀ previous · next ▶`. These walk node to node. */
 	private renderCrossroads(el: HTMLElement): void {
 		const note = this.app.workspace.getActiveFile();
 		if (!note || this.others.length === 0) return;
@@ -286,10 +291,10 @@ export class TrailSidebarView extends ItemView {
 		section.createDiv({ cls: 'wt-crossroads-title', text: 'Other trails through this note' });
 
 		for (const other of this.others) {
-			const position = positionForNote(other.trail, note.path, null) ?? 0;
+			const position = nodesTargeting(other.trail, note.path)[0] ?? 0;
 			const row = section.createDiv({ cls: 'wt-crossroad' });
 			row.createEl('a', { cls: 'wt-crossroad-name', text: other.trail.name }).addEventListener('click', () =>
-				this.selectTrail(other.trail.path, position),
+				this.selectTrail(other.trail.path, blockOfNode(other.trail, position)),
 			);
 			const nav = row.createSpan({ cls: 'wt-crossroad-nav' });
 			this.crossroadLink(nav, other, position - 1, '◀ ');
@@ -310,13 +315,13 @@ export class TrailSidebarView extends ItemView {
 		);
 	}
 
-	private selectTrail(path: string, nodeIndex?: number): void {
+	private selectTrail(path: string, step?: number): void {
 		const chosen = this.choices.find((t) => t.trail.path === path) ?? this.others.find((t) => t.trail.path === path);
 		const note = this.app.workspace.getActiveFile();
 		this.walk = {
 			...this.walk,
 			trailPath: path,
-			nodeIndex: nodeIndex ?? (chosen && note ? positionForNote(chosen.trail, note.path, null) : null),
+			step: step ?? (chosen && note ? positionForNote(chosen.trail, note.path, null) : null),
 		};
 		this.resetBlockState();
 		this.app.workspace.requestSaveLayout();
@@ -404,14 +409,43 @@ export class TrailSidebarView extends ItemView {
 		this.collapsed.clear();
 	}
 
+	/** Moves the walk to a step: a node opens its note, a context-note goes to {@link goToContext}. */
+	private async goToStep(loaded: LoadedTrail, step: number): Promise<void> {
+		const block = loaded.trail.blocks[step];
+		if (block?.kind === 'node') await this.openNode(loaded, block.index);
+		else if (block?.kind === 'context') await this.goToContext(loaded, step);
+	}
+
+	/**
+	 * Moves the walk to a context-note. The open note stays if it's either end of
+	 * the context-note's jump (or the trail note); otherwise the node before opens,
+	 * which brings the walk back on the trail.
+	 */
+	private async goToContext(loaded: LoadedTrail, step: number): Promise<void> {
+		this.moveTo(loaded, step);
+		const { before, after } = neighbours(loaded.trail, step);
+		const open = this.app.workspace.getActiveFile()?.path ?? null;
+		const onJump =
+			open !== null && (open === loaded.trail.path || [before, after].some((n) => n?.target.resolvedPath === open));
+		if (!onJump && before?.target.resolvedPath) await this.openTarget(loaded, before);
+		else await this.refresh(true);
+	}
+
 	/** Moves the walk to a node and opens its note. A broken link opens the way Obsidian does: it creates the note. */
 	private async openNode(loaded: LoadedTrail, index: number): Promise<void> {
 		const node = loaded.trail.nodes[index];
 		if (!node) return;
-		if (loaded.trail.path !== this.walk.trailPath) this.resetBlockState();
-		this.walk = { ...this.walk, trailPath: loaded.trail.path, nodeIndex: index };
-		this.app.workspace.requestSaveLayout();
+		this.moveTo(loaded, blockOfNode(loaded.trail, index));
+		await this.openTarget(loaded, node);
+	}
 
+	private moveTo(loaded: LoadedTrail, step: number): void {
+		if (loaded.trail.path !== this.walk.trailPath) this.resetBlockState();
+		this.walk = { ...this.walk, trailPath: loaded.trail.path, step };
+		this.app.workspace.requestSaveLayout();
+	}
+
+	private async openTarget(loaded: LoadedTrail, node: NodeBlock): Promise<void> {
 		const { resolvedPath, linkpath, subpath } = node.target;
 		const link = (resolvedPath ?? linkpath) + (subpath ?? '');
 		const alreadyOpen = this.app.workspace.getActiveFile()?.path === resolvedPath;

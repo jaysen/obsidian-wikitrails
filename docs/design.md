@@ -22,7 +22,8 @@ A trail is a plain Markdown note, and its body is the source of truth. The body 
 Rules around them:
 
 - **Not nodes:** nested list items (even ones that start with a link), list items that start with anything else (`- Read [[X]] later`), embeds (`- ![[X]]`), formatted links (`- **[[X]]**`) and external URLs. Their links are references.
-- **Transition ("why here"):** what the walk view shows on arriving at a node: the context-notes since the previous node, then this node's node-context. Before the first node, it says why the trail starts here.
+- **Transition ("why here"):** the context-notes since the previous node, then this node's node-context. Before the first node, it says why the trail starts here. The walk reads it one step at a time.
+- **Step:** one stop on the walk: a node or a context-note, in body order. Headings aren't steps. Stepping onto a node opens its note; stepping onto a context-note keeps the note you're on, since the context-note belongs to the jump between two notes.
 - **Intro:** context-notes before the first node, framing the whole trail. Can be a bullet.
 - **Outro:** context-notes after the last node. Can be a bullet, so no blank line is needed.
 - **Reference:** any other link in the body. A passing mention, not a node.
@@ -73,12 +74,13 @@ The nodes are the seven top-level bullets that start with a link. "Start here…
 - **Transitions as paragraphs between nodes.** Clearer in theory, but it needs blank lines around every node, which spreads the rendered note out. Loose bullets (context-notes) do the same job without blank lines.
 - **All context owned by a node** (indented under it, "why here" or "why I left"). Real trails put the why before, on and after a node's line; forcing it under one node would mean guessing. The node's own item is its node-context; loose bullets stay with the jump.
 - **Explicit node markers** (`[node::1][[X]]`, `#step`). Inline fields aren't in Obsidian's cache, numbers drift on reorder, and every node pays the clutter. A forgotten marker fails as silently as a stray word before the link.
+- **Walk buttons that step node to node only, with the transition highlighted as one block.** Context-notes were read in a lump on arrival, or skipped. Stepping through them reads better, and **Show nodes only** still gives node-to-node.
 
 ## Does a plugin earn its place?
 
 A trail note is just a note full of links. The plugin must add something a note can't:
 
-- A walk view: previous and next node while reading a note.
+- A walk view: previous and next step while reading a note.
 - "Trails through this page" on each note: backlinks filtered to nodes.
 
 If neither gets used every week, the convention alone is enough.
@@ -88,6 +90,6 @@ If neither gets used every week, the convention alone is enough.
 - **Trail detection:** a note is a trail if its front matter has `type: trail`.
 - **Node extraction:** get a trail's ordered nodes from the metadata cache.
 - **Sidebar:** one tab per trail that runs through the active note. Each tab is a read-only list of that trail's nodes; click a node to open it. Tabs won over an accordion: only one trail is ever active, so it's always clear which trail the buttons follow.
-- **Walk:** previous and next buttons, always visible at the top of the sidebar, following the active tab.
+- **Walk:** previous and next buttons, always visible at the top of the sidebar, following the active trail. They step through nodes *and* context-notes, so a trail reads in the order it was written. With **Show nodes only** on, they step node to node. That is the only switch: the buttons step through what the timeline shows.
 - **Add node:** an "Add current note to active trail" command, bound to a hotkey. It appends a bullet that starts with the link, with the cursor after it for the "why here" text. Same job as drag and drop, less code, no mouse.
 - **New trail:** a command that creates a trail note with front matter and a fresh UUID.
