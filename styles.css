@@ -529,7 +529,7 @@
  * (.wt-line::before) from the badge or dot to the card.
  */
 .wt-timeline.wt-style-cards {
-	--wt-tick: 10px;
+	--wt-tick: 4px;
 	--wt-card-inset: 4px;
 	--wt-card-x: calc(var(--wt-rail-x) + var(--wt-badge) / 2 + var(--wt-tick));
 	--wt-gutter: calc(var(--wt-card-x) + var(--size-4-3));
