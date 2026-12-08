@@ -49,9 +49,10 @@
 	color: var(--interactive-accent);
 }
 
+/* Previous and Next side by side; a disabled one keeps its space so the other doesn't shift */
 .wt-walk {
 	display: flex;
-	justify-content: space-between;
+	justify-content: flex-start;
 	gap: var(--size-4-2);
 	margin-top: var(--size-4-2);
 }
