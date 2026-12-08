@@ -1,6 +1,5 @@
 import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
-import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
-import type { NodeBlock, Span, TrailBlock } from '../trail/types';
+import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import {
 	blockOfNode,
@@ -264,12 +263,8 @@ export class TrailSidebarView extends ItemView {
 		});
 
 		const walkRow = header.createDiv({ cls: 'wt-walk' });
-		const label = (target: number | null) => {
-			const block = target === null ? undefined : trail.blocks[target];
-			return block ? stepLabel(active.text, block) : null;
-		};
-		this.walkButton(walkRow, 'wt-prev', label(this.neighbourStep(-1)), '◀ ', '', () => this.walkBy(-1));
-		this.walkButton(walkRow, 'wt-next', label(this.neighbourStep(1)), '', ' ▶', () => this.walkBy(1));
+		this.walkButton(walkRow, 'wt-prev', '◀ Previous', -1);
+		this.walkButton(walkRow, 'wt-next', 'Next ▶', 1);
 
 		const left = step === null ? null : neighbours(trail, step).before;
 		if (this.offTrail && step !== null && left) {
@@ -282,20 +277,10 @@ export class TrailSidebarView extends ItemView {
 		}
 	}
 
-	private walkButton(
-		row: HTMLElement,
-		cls: string,
-		label: string | null,
-		before: string,
-		after: string,
-		onClick: () => void,
-	): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
-		// The label goes in its own span: Obsidian centres button content with flexbox, which defeats text-overflow.
-		if (label !== null) button.createSpan({ cls: 'wt-walk-label', text: `${before}${label}${after}` });
-		button.disabled = label === null;
-		if (label !== null) button.setAttr('aria-label', `${before ? 'Previous' : 'Next'}: ${label}`);
-		button.addEventListener('click', onClick);
+	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text });
+		button.disabled = this.neighbourStep(delta) === null;
+		button.addEventListener('click', () => this.walkBy(delta));
 	}
 
 	/** One line per other trail through the open note: `name ◀ previous · next ▶`. These walk node to node. */
@@ -492,14 +477,6 @@ export class TrailSidebarView extends ItemView {
 			sourcePath: this.active.trail.path,
 		});
 	}
-}
-
-/** A walk button's label: a node's name, or a context-note's first line (cut to fit by CSS). */
-function stepLabel(text: string, block: TrailBlock): string | null {
-	if (block.kind === 'node') return block.target.label;
-	if (block.kind !== 'context') return null;
-	const markdown = headMarkdown(text, block) ?? childrenMarkdown(text, block) ?? '';
-	return markdown.split('\n')[0]?.trim() || '·';
 }
 
 function uniqueTrails(trails: (LoadedTrail | null)[]): LoadedTrail[] {

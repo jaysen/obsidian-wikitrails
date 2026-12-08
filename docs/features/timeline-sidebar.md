@@ -17,7 +17,7 @@ A fixed header, and a scrolling area below it with the timeline and the other tr
 | Chevrons out | **Expand all**: opens every section and shows every block in full |
 | Chevrons in | **Collapse all**: folds every section to its heading and cuts blocks to one line |
 | List | **Show nodes only**: hides context-notes, and the walk then steps node to node |
-| ◀ / ▶ | Previous and next step, labelled with the node's name or the context-note's first line (as written, so links show their brackets) |
+| ◀ Previous / Next ▶ | Previous and next step. Hidden at either end |
 | Off trail · back to N | Shown when the open note isn't on the active trail |
 
 ## Timeline

@@ -56,18 +56,6 @@
 	margin-top: var(--size-4-2);
 }
 
-.wt-walk-button {
-	min-width: 0;
-	max-width: 48%;
-}
-
-.wt-walk-label {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 .wt-walk-button:disabled {
 	visibility: hidden;
 }
