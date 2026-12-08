@@ -1,7 +1,8 @@
 import { Plugin } from 'obsidian';
+import { newTrail } from './commands/new-trail';
 import { TrailSidebarView, VIEW_TYPE_TRAIL_SIDEBAR } from './ui/trail-sidebar';
 
-/** Wiki trails: lifecycle only. Feature code lives in trail/ and ui/. */
+/** Wiki trails: lifecycle only. Feature code lives in trail/, commands/ and ui/. */
 export default class WikiTrailsPlugin extends Plugin {
 	async onload() {
 		this.registerView(VIEW_TYPE_TRAIL_SIDEBAR, (leaf) => new TrailSidebarView(leaf));
@@ -12,6 +13,11 @@ export default class WikiTrailsPlugin extends Plugin {
 			id: 'open-trail-sidebar',
 			name: 'Open trail sidebar',
 			callback: () => void this.openSidebar(),
+		});
+		this.addCommand({
+			id: 'new-trail',
+			name: 'Create new trail',
+			callback: () => void newTrail(this.app, (path) => this.sidebar()?.showTrail(path)),
 		});
 		this.addCommand({
 			id: 'next-step',

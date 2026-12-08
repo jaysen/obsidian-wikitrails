@@ -20,6 +20,10 @@
 	color: var(--text-muted);
 }
 
+.wt-new-trail {
+	margin-top: var(--size-4-3);
+}
+
 /* Header: trail picker, count, walk buttons */
 .wt-header {
 	flex-shrink: 0;

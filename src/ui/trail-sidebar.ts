@@ -1,4 +1,5 @@
 import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { newTrail } from '../commands/new-trail';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import {
@@ -149,6 +150,15 @@ export class TrailSidebarView extends ItemView {
 		return true;
 	}
 
+	/** Makes a trail active with no current node, as if picked in the dropdown. */
+	showTrail(path: string): void {
+		this.selectTrail(path);
+	}
+
+	private newTrail(): void {
+		void newTrail(this.app, (path) => this.showTrail(path));
+	}
+
 	private neighbourStep(delta: 1 | -1): number | null {
 		if (!this.active) return null;
 		const { step, outline } = this.walk;
@@ -212,7 +222,11 @@ export class TrailSidebarView extends ItemView {
 
 		const active = this.active;
 		if (!active) {
-			el.createDiv({ cls: 'wt-empty', text: 'Open a note on a trail, or a trail note, to walk it.' });
+			const empty = el.createDiv({ cls: 'wt-empty' });
+			empty.createDiv({ text: 'Open a note on a trail, or a trail note, to walk it.' });
+			empty
+				.createEl('button', { cls: 'mod-cta wt-new-trail', text: 'New trail' })
+				.addEventListener('click', () => this.newTrail());
 			return;
 		}
 
@@ -259,6 +273,7 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: stepCounter(trail, step),
 		});
+		this.iconButton(top, 'plus', 'New trail', () => this.newTrail());
 		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
 
 		// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
