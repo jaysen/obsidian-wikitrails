@@ -1,5 +1,5 @@
-import { Component, debounce, ItemView, Keymap, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
-import type { NodeBlock } from '../trail/types';
+import { Component, debounce, ItemView, Keymap, MarkdownView, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
 import { renderTimeline } from './timeline';
@@ -183,6 +183,7 @@ export class TrailSidebarView extends ItemView {
 			onOpenNode: (i) => void this.openNode(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
+			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
 		});
 		this.renderCrossroads(body);
 
@@ -311,10 +312,33 @@ export class TrailSidebarView extends ItemView {
 		button.addEventListener('click', onClick);
 	}
 
-	/** Opens the trail note for editing; Mod-click opens it in a new tab. The walk position is kept. */
-	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<void> {
+	/**
+	 * Opens the trail note in edit mode, in the tab that already shows it if there is one.
+	 * Mod-click opens a new tab. The walk position is kept: the trail note never counts as off trail.
+	 */
+	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<MarkdownView | null> {
 		const file = this.app.vault.getFileByPath(loaded.trail.path);
-		if (file) await this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file);
+		if (!file) return null;
+		const { workspace } = this.app;
+		const existing = workspace
+			.getLeavesOfType('markdown')
+			.find((leaf) => leaf.view instanceof MarkdownView && leaf.view.file?.path === file.path);
+		const leaf = Keymap.isModEvent(evt) || !existing ? workspace.getLeaf(Keymap.isModEvent(evt)) : existing;
+		await leaf.openFile(file, { active: true, state: { mode: 'source' } });
+		await workspace.revealLeaf(leaf);
+		return leaf.view instanceof MarkdownView ? leaf.view : null;
+	}
+
+	/** Opens the trail note with `span` selected and scrolled to the middle, ready to edit. */
+	private async editSpan(loaded: LoadedTrail, span: Span, evt: MouseEvent): Promise<void> {
+		const view = await this.openTrailNote(loaded, evt);
+		if (!view) return;
+		const { editor } = view;
+		const from = editor.offsetToPos(span.start);
+		const to = editor.offsetToPos(span.end);
+		editor.setSelection(from, to);
+		editor.scrollIntoView({ from, to }, true);
+		editor.focus();
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */

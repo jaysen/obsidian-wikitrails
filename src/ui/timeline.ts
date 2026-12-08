@@ -1,6 +1,6 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
-import type { ContextBlock, HeadingBlock, NodeBlock } from '../trail/types';
+import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
 import { nodesInSection, sectionEnd } from '../trail/sections';
 import { transitionRange } from '../trail/walk';
 import type { LoadedTrail } from './vault-trails';
@@ -24,6 +24,8 @@ export interface TimelineOptions {
 	onOpenNode: (index: number) => void;
 	onToggle: (line: number) => void;
 	onToggleSection: (line: number) => void;
+	/** Opens the trail note with this stretch of it selected, for editing. */
+	onEditSpan: (span: Span, evt: MouseEvent) => void;
 }
 
 /**
@@ -132,7 +134,11 @@ function renderContext(list: HTMLElement, block: ContextBlock, inTransition: boo
 	const { text } = opts.loaded;
 	const row = list.createDiv({ cls: 'wt-row wt-context' });
 	const line = row.createDiv({ cls: 'wt-line' });
-	line.createSpan({ cls: 'wt-dot', text: '·' });
+	const dot = line.createSpan({ cls: 'wt-dot', text: '·', attr: { role: 'button', 'aria-label': 'Edit in trail note' } });
+	dot.addEventListener('click', (evt) => {
+		evt.stopPropagation();
+		opts.onEditSpan(block.span, evt);
+	});
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
