@@ -1,108 +1,82 @@
-# Obsidian Sample Plugin
+# Wiki trails
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+A plugin for [Obsidian](https://obsidian.md) that records paths through your notes.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## What it does
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+### Purpose
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+A trail is a path through notes in an Obsidian vault. A trail shows the sequence in which you read the notes. A trail also tells why each note caused you to go to the next note.
 
-## First time developing plugins?
+### Trail
 
-Quick starting guide for new plugin devs:
+A trail is a usual Markdown note. The text of the note is the only source of data for the trail.
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+The front matter of a trail contains `type: trail`. The front matter also contains an ID and some other data. The front matter does not contain the steps.
 
-## Releasing new releases
+### Steps
 
-- Update your `manifest.json` with your new version number, such as `1.0.1`, and the minimum Obsidian version required for your latest release.
-- Update your `versions.json` file with `"new-plugin-version": "minimum-obsidian-version"` so older versions of Obsidian can download an older version of your plugin that's compatible.
-- Create new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+A step is a list item at the top level. The first link in the list item points to the note for that step.
 
-> You can simplify the version bump process by running `npm version patch`, `npm version minor` or `npm version major` after updating `minAppVersion` manually in `manifest.json`.
-> The command will bump version in `manifest.json` and `package.json`, and add the entry for the new version to `versions.json`
+The steps of a trail come in the sequence in which they are written in the text.
 
-## Adding your plugin to the community plugin list
+Each other link in the text is a reference. A reference is not a step.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+### Transitions
 
-## How to use
+A transition is the text between two steps. The transition tells why one step caused you to go to the next step.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+### Example
 
-## Manually installing the plugin
+```markdown
+---
+type: trail
+id: 3f1c…
+date: 2026-12-06T11:30+02:00
+---
+1. [[strangler-fig]]
+   Started from the parasitism–mutualism spectrum.
+   Reminded me of [[Bond]]'s framing, which I reject.
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
-
-## Improve code quality with eslint
-
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
-
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+2. [[consultancy-capture]]
+   Same pattern, applied to state capacity.
 ```
 
-If you have multiple URLs, you can also do:
+This trail has two steps: `strangler-fig` and `consultancy-capture`. `Bond` is a reference.
 
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
+### Relation between notes and trails
+
+A note can be in many trails. A note does not contain data about its trails. To find the trails for a note, the plugin uses the backlinks of the note. It keeps only the backlinks from trail notes.
+
+### Plugin functions
+
+The plugin has a sidebar. The sidebar shows one tab for each trail that goes through the open note. Each tab shows the steps of its trail. Click a step to open its note.
+
+The sidebar has a "Previous" button and a "Next" button. These buttons move you along the trail in the active tab.
+
+Use the "Add step" command to add the open note to the end of the active trail.
+
+Use the "New trail" command to make a new trail note.
+
+## Install manually
+
+Copy `main.js`, `manifest.json` and `styles.css` to `<Vault>/.obsidian/plugins/<plugin-id>/`. Reload Obsidian, then enable the plugin in **Settings → Community plugins**.
+
+## Development
+
+Requires Node.js 18 or later.
+
+```bash
+npm i          # install dependencies
+npm run dev    # build in watch mode
+npm run build  # production build
+npm run lint   # ESLint, with Obsidian's rules
 ```
 
-## API Documentation
+A GitHub Action lints every commit.
 
-See https://docs.obsidian.md
-
-## Contributing to this sample plugin
-
-Only collaborators can open pull requests in this repository. To propose a change:
-
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
-
-If you created your plugin from this template, remove this section from your README.
+- Design decisions: [docs/design.md](docs/design.md)
+- Parked ideas and open questions: [docs/ideas.md](docs/ideas.md)
+- Plan: [docs/plan.md](docs/plan.md)
+- Releasing, funding URLs and the template's other notes: [docs/Obsidian-template-readme.md](docs/Obsidian-template-readme.md)
+- Obsidian API: <https://docs.obsidian.md>

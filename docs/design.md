@@ -2,7 +2,7 @@
 
 Dec 6, 2026 · @Jaysen Naidoo · Status: draft, untested. Keep it simple and let the schema come out of use.
 
-This file holds what has been **decided**. Parked features, future ideas and open questions are in [ideas.md](ideas.md).
+This file holds what has been **decided**. Parked features, future ideas and open questions are in [ideas.md](ideas.md). What to do next is in [plan.md](plan.md).
 
 ## What it is
 
@@ -63,8 +63,3 @@ If neither gets used every week, the convention alone is enough.
 - **Walk:** previous and next buttons, always visible at the top of the sidebar, following the active tab.
 - **Add step:** an "Add current note to active trail" command, bound to a hotkey. It appends a list item, the link and an empty transition line. Same job as drag and drop, less code, no mouse.
 - **New trail:** a command that creates a trail note with front matter and a fresh UUID.
-
-## Next steps
-
-1. Write 3 trails by hand in `test-vault/` using this convention. Log every point where it gets in the way; that list is the requirements.
-2. Check the plugin ID in `manifest.json` and choose a licence (GPL-3.0 suggested; `LICENSE` is still the sample template's).
