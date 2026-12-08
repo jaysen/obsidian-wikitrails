@@ -53,6 +53,20 @@ The timeline is dense, so it is shown for the active trail only. Every other tra
 
 Design 1's plain node list is the fallback: a toggle hides the context-notes for very long trails, or when you just want the outline.
 
+## Data
+
+Agreed Dec 8, 2026, and built.
+
+- **Trail = blocks.** `extractTrail` (`src/trail/extract.ts`) turns a trail note into its blocks in body order: `heading`, `context` and `node`. Nodes also get their own list, in walk order. Each block holds offsets into the note's text, taken from the metadata cache; the text is sliced, never parsed.
+- **Head and children.** A node or context-note is split into its first line (`head`) and its nested bullets (`children`). The collapsed view shows the head cut to one line, using CSS; expanding shows both.
+- **Transition** = a range of blocks: everything after the previous node, up to and including the current node. With no current node, it's the intro.
+- **Walk position** = trail path + node index, not a note, so repeated notes are unambiguous. On opening a note, the walk keeps the current node, then tries the next and the previous, then the note's first appearance.
+- **Dropdown** lists the active trail, the open note (if it's a trail) and the trails through the open note.
+- **The active trail sticks.** Opening a note that isn't on it shows "Off trail · back to N". The trail changes only when you pick another one. With no active trail, the open trail note or the first trail through the note becomes active.
+- **Opening a trail note** shows its timeline with no current node; the intro is highlighted.
+- **Last node:** the outro isn't highlighted, and ▶ is disabled.
+- **Persisted** in the view's saved layout: trail, node index and the outline toggle. Which blocks are expanded is not saved; that resets when the trail changes.
+
 ## Why this over design 1
 
 - **It shows the trail as you wrote it.** The note body is the source of truth, and the timeline reads it in that order.
