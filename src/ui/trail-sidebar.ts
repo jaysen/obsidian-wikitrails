@@ -1,4 +1,4 @@
-import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { Component, debounce, ItemView, Keymap, MarkdownView, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { newTrail } from '../commands/new-trail';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
@@ -13,6 +13,7 @@ import {
 	stepBefore,
 	stepCounter,
 } from '../trail/walk';
+import { DISPLAY_TOGGLE_CLASS, DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline, TextSize, TimelineStyle } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
@@ -73,6 +74,7 @@ export class TrailSidebarView extends ItemView {
 	private others: LoadedTrail[] = [];
 	private offTrail = false;
 	private renderScope: Component | null = null;
+	private display: DisplayPopover | null = null;
 	private refreshToken = 0;
 	private readonly requestRefresh = debounce(() => void this.refresh(false), 200, true);
 
@@ -121,6 +123,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.display?.close();
 		this.renderScope?.unload();
 	}
 
@@ -283,7 +286,7 @@ export class TrailSidebarView extends ItemView {
 		});
 		this.iconButton(top, 'search', 'Open trail', () => this.pickTrail());
 		this.iconButton(top, 'plus', 'New trail', () => this.newTrail());
-		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
+		this.iconButton(top, 'a-large-small', 'Display', (evt) => this.toggleDisplay(evt)).addClass(DISPLAY_TOGGLE_CLASS);
 
 		// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
 		const nav = header.createDiv({ cls: 'wt-walk' });
@@ -417,44 +420,40 @@ export class TrailSidebarView extends ItemView {
 		editor.focus();
 	}
 
-	/** A menu with the timeline style, then a size each for nodes, node-context and context-notes. */
-	private showTextSizeMenu(evt: MouseEvent): void {
-		const menu = new Menu();
-		menu.addItem((item) => item.setTitle('Style').setIsLabel(true));
-		for (const { style, label } of STYLES) {
-			menu.addItem((item) =>
-				item
-					.setTitle(label)
-					.setChecked(this.walk.style === style)
-					.onClick(() => {
-						this.walk.style = style;
-						this.app.workspace.requestSaveLayout();
-						this.render(false);
-					}),
-			);
+	/** Opens or closes the display popover: the timeline style, then a size each for nodes, node-context and context-notes. */
+	private toggleDisplay(evt: MouseEvent): void {
+		if (this.display) {
+			this.display.close();
+			return;
 		}
-		menu.addSeparator();
-		const group = (title: string, key: SizeKey) => {
-			menu.addItem((item) => item.setTitle(title).setIsLabel(true));
-			for (const { size, label } of TEXT_SIZES) {
-				menu.addItem((item) =>
-					item
-						.setTitle(label)
-						.setChecked(this.walk[key] === size)
-						.onClick(() => {
-							this.walk[key] = size;
-							this.app.workspace.requestSaveLayout();
-							this.render(false);
-						}),
-				);
-			}
+		const apply = () => {
+			this.app.workspace.requestSaveLayout();
+			this.render(false);
 		};
-		group('Nodes', 'nodeSize');
-		menu.addSeparator();
-		group('Node-context', 'nodeContextSize');
-		menu.addSeparator();
-		group('Context-notes', 'contextSize');
-		menu.showAtMouseEvent(evt);
+		const sizeRow = (label: string, key: SizeKey): DisplayRow<TextSize> => ({
+			label,
+			options: TEXT_SIZES.map(({ size, label }) => ({ value: size, label: label.charAt(0), title: label })),
+			current: this.walk[key],
+			onChange: (size) => {
+				this.walk[key] = size;
+				apply();
+			},
+		});
+		const rows: DisplayRow[] = [
+			{
+				label: 'Style',
+				options: STYLES.map(({ style, label }) => ({ value: style, label })),
+				current: this.walk.style,
+				onChange: (style) => {
+					this.walk.style = timelineStyle(style);
+					apply();
+				},
+			},
+			sizeRow('Nodes', 'nodeSize'),
+			sizeRow('Node-context', 'nodeContextSize'),
+			sizeRow('Context-notes', 'contextSize'),
+		] as DisplayRow[];
+		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, rows, () => (this.display = null));
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
