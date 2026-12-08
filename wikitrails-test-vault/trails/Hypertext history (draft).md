@@ -7,21 +7,26 @@ tags: [wiki-trails]
 ---
 Where links came from, from Bush to the web. This intro is a paragraph, not a bullet.
 
-## Ideas
+# Ideas
 
 1. [[As We May Think]] - the starting point: trails before there were links.
 2. [[Ted Nelson]] named hypertext.
 	- [[Project Xanadu]] was his never-finished system. Worth a side trip.
+
+
 - Read [[Transclusion]] later, it matters for "point, don't copy".
 3. [[Ted Nelson#Transclusion]] - back to Nelson, this time for one section only.
 
-## Systems
+
+
+# Systems
 
 The ideas met hardware in the 60s. This paragraph sits between two nodes.
 
 - [[Engelbart NLS]] - the 1968 demo showed links working live.
-- **[[HyperCard]]** - links for everyone, on a Mac.
-- ![[HyperCard]]
+- [[HyperCard]] - links for everyone, on a Mac.
+	- ![[HyperCard]]
+### modern systems
 - [The World Wide Web](../notes/World%20Wide%20Web.md) - one-way links won because they were simple.
 - [ ] [[Wikipedia]] - still to read properly.
 - [[As We May Think#Associative trails]] - back to Bush: none of these systems kept his trails.

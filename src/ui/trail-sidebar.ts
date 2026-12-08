@@ -1,8 +1,8 @@
-import { Component, debounce, ItemView, Keymap, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
-import type { NodeBlock } from '../trail/types';
+import { Component, debounce, ItemView, Keymap, MarkdownView, Menu, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
-import { renderTimeline } from './timeline';
+import { renderTimeline, TextSize } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
@@ -15,6 +15,21 @@ interface WalkState {
 	nodeIndex: number | null;
 	/** Hide context-notes and show only the nodes. */
 	outline: boolean;
+	nodeSize: TextSize;
+	nodeContextSize: TextSize;
+	contextSize: TextSize;
+}
+
+type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
+
+const TEXT_SIZES: { size: TextSize; label: string }[] = [
+	{ size: 'small', label: 'Small' },
+	{ size: 'medium', label: 'Medium' },
+	{ size: 'large', label: 'Large' },
+];
+
+function textSize(value: unknown): TextSize {
+	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
 
 /**
@@ -22,7 +37,7 @@ interface WalkState {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false };
+	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -96,6 +111,9 @@ export class TrailSidebarView extends ItemView {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			nodeIndex: typeof s.nodeIndex === 'number' ? s.nodeIndex : null,
 			outline: s.outline === true,
+			nodeSize: textSize(s.nodeSize),
+			nodeContextSize: textSize(s.nodeContextSize),
+			contextSize: textSize(s.contextSize),
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
@@ -158,7 +176,8 @@ export class TrailSidebarView extends ItemView {
 
 	private render(scrollToTransition: boolean): void {
 		const el = this.contentEl;
-		const scrollTop = el.scrollTop;
+		// Only the body scrolls; the header is a fixed bar above it.
+		const scrollTop = el.querySelector('.wt-scroll')?.scrollTop ?? 0;
 		if (this.renderScope) this.removeChild(this.renderScope);
 		this.renderScope = this.addChild(new Component());
 		el.empty();
@@ -170,22 +189,27 @@ export class TrailSidebarView extends ItemView {
 		}
 
 		this.renderHeader(el, active);
-		const transition = renderTimeline(el, {
+		const body = el.createDiv({ cls: 'wt-scroll' });
+		const transition = renderTimeline(body, {
 			app: this.app,
 			component: this.renderScope,
 			loaded: active,
 			nodeIndex: this.walk.nodeIndex,
 			outline: this.walk.outline,
+			nodeSize: this.walk.nodeSize,
+			nodeContextSize: this.walk.nodeContextSize,
+			contextSize: this.walk.contextSize,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
+			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
 		});
-		this.renderCrossroads(el);
+		this.renderCrossroads(body);
 
 		if (scrollToTransition && transition) transition.scrollIntoView({ block: 'nearest' });
-		else el.scrollTop = scrollTop;
+		else body.scrollTop = scrollTop;
 	}
 
 	private renderHeader(el: HTMLElement, active: LoadedTrail): void {
@@ -205,6 +229,10 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
 		});
+		this.iconButton(top, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
+		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
+		this.iconButton(top, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
+		this.iconButton(top, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
 		const outline = top.createEl('button', {
 			cls: 'clickable-icon wt-outline-toggle',
 			attr: { 'aria-label': this.walk.outline ? 'Show context-notes' : 'Show nodes only' },
@@ -242,7 +270,9 @@ export class TrailSidebarView extends ItemView {
 		after: string,
 		onClick: () => void,
 	): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text: node ? `${before}${node.target.label}${after}` : '' });
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
+		// The label goes in its own span: Obsidian centres button content with flexbox, which defeats text-overflow.
+		if (node) button.createSpan({ cls: 'wt-walk-label', text: `${before}${node.target.label}${after}` });
 		button.disabled = node === undefined;
 		if (node) button.setAttr('aria-label', `${before ? 'Previous' : 'Next'}: ${node.target.label}`);
 		button.addEventListener('click', onClick);
@@ -295,6 +325,77 @@ export class TrailSidebarView extends ItemView {
 
 	private toggle(set: Set<number>, line: number): void {
 		if (!set.delete(line)) set.add(line);
+		this.render(false);
+	}
+
+	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): void {
+		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
+		setIcon(button, icon);
+		button.addEventListener('click', onClick);
+	}
+
+	/**
+	 * Opens the trail note in edit mode, in the tab that already shows it if there is one.
+	 * Mod-click opens a new tab. The walk position is kept: the trail note never counts as off trail.
+	 */
+	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<MarkdownView | null> {
+		const file = this.app.vault.getFileByPath(loaded.trail.path);
+		if (!file) return null;
+		const { workspace } = this.app;
+		const existing = workspace
+			.getLeavesOfType('markdown')
+			.find((leaf) => leaf.view instanceof MarkdownView && leaf.view.file?.path === file.path);
+		const leaf = Keymap.isModEvent(evt) || !existing ? workspace.getLeaf(Keymap.isModEvent(evt)) : existing;
+		await leaf.openFile(file, { active: true, state: { mode: 'source' } });
+		await workspace.revealLeaf(leaf);
+		return leaf.view instanceof MarkdownView ? leaf.view : null;
+	}
+
+	/** Opens the trail note with `span` selected and scrolled to the middle, ready to edit. */
+	private async editSpan(loaded: LoadedTrail, span: Span, evt: MouseEvent): Promise<void> {
+		const view = await this.openTrailNote(loaded, evt);
+		if (!view) return;
+		const { editor } = view;
+		const from = editor.offsetToPos(span.start);
+		const to = editor.offsetToPos(span.end);
+		editor.setSelection(from, to);
+		editor.scrollIntoView({ from, to }, true);
+		editor.focus();
+	}
+
+	/** A menu with a size each for nodes, node-context and context-notes. */
+	private showTextSizeMenu(evt: MouseEvent): void {
+		const menu = new Menu();
+		const group = (title: string, key: SizeKey) => {
+			menu.addItem((item) => item.setTitle(title).setIsLabel(true));
+			for (const { size, label } of TEXT_SIZES) {
+				menu.addItem((item) =>
+					item
+						.setTitle(label)
+						.setChecked(this.walk[key] === size)
+						.onClick(() => {
+							this.walk[key] = size;
+							this.app.workspace.requestSaveLayout();
+							this.render(false);
+						}),
+				);
+			}
+		};
+		group('Nodes', 'nodeSize');
+		menu.addSeparator();
+		group('Node-context', 'nodeContextSize');
+		menu.addSeparator();
+		group('Context-notes', 'contextSize');
+		menu.showAtMouseEvent(evt);
+	}
+
+	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
+	private setAllOpen(loaded: LoadedTrail, open: boolean): void {
+		this.resetBlockState();
+		for (const block of loaded.trail.blocks) {
+			if (open && block.kind !== 'heading') this.expanded.add(block.span.line);
+			if (!open && block.kind === 'heading') this.collapsed.add(block.span.line);
+		}
 		this.render(false);
 	}
 

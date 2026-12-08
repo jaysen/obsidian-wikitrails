@@ -1,9 +1,11 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
-import type { ContextBlock, HeadingBlock, NodeBlock } from '../trail/types';
+import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
 import { nodesInSection, sectionEnd } from '../trail/sections';
 import { transitionRange } from '../trail/walk';
 import type { LoadedTrail } from './vault-trails';
+
+export type TextSize = 'small' | 'medium' | 'large';
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;
@@ -17,6 +19,10 @@ export interface TimelineOptions {
 	nodeIndex: number | null;
 	/** Hide context-notes: the plain node list. */
 	outline: boolean;
+	/** Text size presets for nodes, node-context and context-notes. */
+	nodeSize: TextSize;
+	nodeContextSize: TextSize;
+	contextSize: TextSize;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
 	/** Start lines of the headings whose sections the reader has collapsed. */
@@ -24,6 +30,8 @@ export interface TimelineOptions {
 	onOpenNode: (index: number) => void;
 	onToggle: (line: number) => void;
 	onToggleSection: (line: number) => void;
+	/** Opens the trail note with this stretch of it selected, for editing. */
+	onEditSpan: (span: Span, evt: MouseEvent) => void;
 }
 
 /**
@@ -33,7 +41,14 @@ export interface TimelineOptions {
  */
 export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTMLElement | null {
 	const { trail } = opts.loaded;
-	const list = parent.createDiv({ cls: 'wt-timeline' });
+	const list = parent.createDiv({
+		cls: [
+			'wt-timeline',
+			`wt-nodes-${opts.nodeSize}`,
+			`wt-node-context-${opts.nodeContextSize}`,
+			`wt-context-${opts.contextSize}`,
+		],
+	});
 	const range = transitionRange(trail, opts.nodeIndex);
 	let transitionStart: HTMLElement | null = null;
 	/** Blocks before this index are inside a collapsed section. */
@@ -69,7 +84,7 @@ function renderHeading(list: HTMLElement, block: HeadingBlock, index: number, op
 		attr: { role: 'button', tabindex: '0', 'aria-expanded': String(!collapsed) },
 	});
 	divider.toggleClass('is-collapsed', collapsed);
-	divider.addClass(`wt-divider-h${Math.min(block.level, 3)}`);
+	divider.addClass(`wt-divider-h${block.level}`);
 	setIcon(divider.createSpan({ cls: 'wt-divider-icon' }), collapsed ? 'chevron-right' : 'chevron-down');
 	divider.createSpan({ cls: 'wt-divider-text', text: block.text });
 	if (collapsed) {
@@ -96,15 +111,22 @@ function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, 
 	row.toggleClass('is-unresolved', block.target.resolvedPath === null);
 
 	const line = row.createDiv({ cls: 'wt-line' });
-	line.createSpan({ cls: 'wt-num', text: String(block.index + 1) });
+	// The badge and the label both walk to the node.
+	const badge = line.createSpan({
+		cls: 'wt-num',
+		text: String(block.index + 1),
+		attr: { role: 'button', 'aria-label': `Go to node ${block.index + 1}` },
+	});
 	const label = line.createEl('a', { cls: 'wt-node-label', text: block.target.label });
 	label.dataset.href = block.target.resolvedPath ?? block.target.linkpath;
 	label.dataset.sourcePath = trail.path;
-	label.addEventListener('click', (evt) => {
-		evt.preventDefault();
-		evt.stopPropagation();
-		opts.onOpenNode(block.index);
-	});
+	for (const target of [badge, label]) {
+		target.addEventListener('click', (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			opts.onOpenNode(block.index);
+		});
+	}
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
@@ -125,7 +147,11 @@ function renderContext(list: HTMLElement, block: ContextBlock, inTransition: boo
 	const { text } = opts.loaded;
 	const row = list.createDiv({ cls: 'wt-row wt-context' });
 	const line = row.createDiv({ cls: 'wt-line' });
-	line.createSpan({ cls: 'wt-dot', text: '·' });
+	const dot = line.createSpan({ cls: 'wt-dot', text: '·', attr: { role: 'button', 'aria-label': 'Edit in trail note' } });
+	dot.addEventListener('click', (evt) => {
+		evt.stopPropagation();
+		opts.onEditSpan(block.span, evt);
+	});
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
