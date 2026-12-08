@@ -13,6 +13,7 @@ import {
 	stepBefore,
 	stepCounter,
 } from '../trail/walk';
+import { TrailPickerModal } from './trail-picker';
 import { renderTimeline, TextSize, TimelineStyle } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
@@ -159,6 +160,10 @@ export class TrailSidebarView extends ItemView {
 		void newTrail(this.app, (path) => this.showTrail(path));
 	}
 
+	private pickTrail(): void {
+		new TrailPickerModal(this.app, (file) => this.showTrail(file.path)).open();
+	}
+
 	private neighbourStep(delta: 1 | -1): number | null {
 		if (!this.active) return null;
 		const { step, outline } = this.walk;
@@ -227,6 +232,9 @@ export class TrailSidebarView extends ItemView {
 			empty
 				.createEl('button', { cls: 'mod-cta wt-new-trail', text: 'New trail' })
 				.addEventListener('click', () => this.newTrail());
+			empty
+				.createEl('button', { cls: 'wt-new-trail', text: 'Open trail' })
+				.addEventListener('click', () => this.pickTrail());
 			return;
 		}
 
@@ -273,6 +281,7 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: stepCounter(trail, step),
 		});
+		this.iconButton(top, 'search', 'Open trail', () => this.pickTrail());
 		this.iconButton(top, 'plus', 'New trail', () => this.newTrail());
 		this.iconButton(top, 'a-large-small', 'Text size', (evt) => this.showTextSizeMenu(evt));
 
