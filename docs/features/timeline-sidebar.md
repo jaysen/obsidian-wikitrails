@@ -1,0 +1,48 @@
+# Timeline sidebar
+
+The sidebar from [sidebar-design-2.md](../sidebar-design-2.md). View in `src/ui/trail-sidebar.ts`, timeline in `src/ui/timeline.ts`, styles in `styles.css`.
+
+## Layout
+
+A fixed header, and a scrolling area below it with the timeline and the other trails through the note. Only the area below the header scrolls.
+
+## Header
+
+| Control | What it does |
+|---|---|
+| Trail dropdown | Picks the active trail from the active trail, the open note (if it's a trail) and the trails through the open note |
+| `3/7` | Current node and node count; `–/7` before the first node |
+| Pencil | **Open trail note**: opens the trail in edit mode, reusing its tab if it's open. Cmd/Ctrl-click opens a new tab |
+| Aa | **Text size**: Small, Medium or Large for nodes, node-context and context-notes. Each size is the same in every group (13, 15 or 18px) |
+| Chevrons out | **Expand all**: opens every section and shows every block in full |
+| Chevrons in | **Collapse all**: folds every section to its heading and cuts blocks to one line |
+| List | **Show nodes only**: hides context-notes |
+| ◀ / ▶ | Previous and next node, labelled with the node's name |
+| Off trail · back to N | Shown when the open note isn't on the active trail |
+
+## Timeline
+
+The trail body in order, on a vertical rail.
+
+- **Nodes** are numbered badges on the rail with a bold label. Clicking the badge or the label walks there. An unresolved node has a dashed badge and a faded label.
+- **The current node** has a filled accent badge and an accent label.
+- **Context-notes** are small dots on the rail with muted text, cut to one line. Clicking a dot opens the trail note in edit mode with that context-note selected, ready to edit. Typing replaces the selection.
+- **The transition** is highlighted in place: an accent rail, a tint and full-contrast text. Its node-context and context-notes are always shown in full.
+- **`>`** on a block shows its nested bullets, or the rest of a long line. Context-notes get it when they have nested bullets or are longer than 60 characters.
+- **Headings** are shown at their heading size, with the rail running through. The collapse chevron sits on the rail. A collapsed heading shows how many nodes it hides.
+- **Links inside context** open like links in a note, and show a page preview on hover. Nodes show a preview too.
+- **Scrolling** follows the walk: each move scrolls the transition into view. Re-renders after edits keep the scroll position.
+
+## Other trails through this note
+
+One line per other trail that has the open note as a node: `name ◀ previous · next ▶`. The name makes that trail active; the arrows walk it from the open note.
+
+## Refreshing
+
+The sidebar redraws when a note opens, when a trail note's metadata changes (debounced), and when a trail is renamed or deleted.
+
+## Known limits
+
+- Finding the trails through a note scans the vault's Markdown files on every note open. Fine for small vaults; cache it if it shows.
+- A context-note's length check (60 characters) is a guess, not a measurement of the overflow.
+- Selecting the context-note is the highlight; there is no temporary highlight that fades.
