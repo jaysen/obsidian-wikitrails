@@ -2,7 +2,6 @@ import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
 import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
 import { nodesInSection, sectionEnd } from '../trail/sections';
-import { transitionRange } from '../trail/walk';
 import type { LoadedTrail } from './vault-trails';
 
 export type TextSize = 'small' | 'medium' | 'large';
@@ -15,8 +14,8 @@ export interface TimelineOptions {
 	/** Owns the rendered Markdown; unloaded on the next render. */
 	component: Component;
 	loaded: LoadedTrail;
-	/** The current node, or null before the first node. */
-	nodeIndex: number | null;
+	/** The current step, as a block index, or null before the walk starts. */
+	step: number | null;
 	/** Hide context-notes: the plain node list. */
 	outline: boolean;
 	/** Text size presets for nodes, node-context and context-notes. */
@@ -28,6 +27,8 @@ export interface TimelineOptions {
 	/** Start lines of the headings whose sections the reader has collapsed. */
 	collapsed: ReadonlySet<number>;
 	onOpenNode: (index: number) => void;
+	/** Walks to a context-note, by block index. */
+	onStep: (blockIndex: number) => void;
 	onToggle: (line: number) => void;
 	onToggleSection: (line: number) => void;
 	/** Opens the trail note with this stretch of it selected, for editing. */
@@ -36,8 +37,7 @@ export interface TimelineOptions {
 
 /**
  * Renders the trail body in order: nodes, context-notes and section dividers,
- * with the transition into the current node highlighted in place.
- * Returns the first element of the transition, to scroll to.
+ * with the current step highlighted in place. Returns the current step's row, to scroll to.
  */
 export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTMLElement | null {
 	const { trail } = opts.loaded;
@@ -49,14 +49,13 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 			`wt-context-${opts.contextSize}`,
 		],
 	});
-	const range = transitionRange(trail, opts.nodeIndex);
-	let transitionStart: HTMLElement | null = null;
+	let currentRow: HTMLElement | null = null;
 	/** Blocks before this index are inside a collapsed section. */
 	let hiddenUntil = -1;
 
 	trail.blocks.forEach((block, i) => {
 		if (i < hiddenUntil) return;
-		const inTransition = range !== null && i >= range.from && i <= range.to;
+		const isCurrent = i === opts.step;
 		if (opts.outline && block.kind === 'context') return;
 
 		if (block.kind === 'heading' && opts.collapsed.has(block.span.line)) hiddenUntil = sectionEnd(trail, i);
@@ -64,16 +63,16 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 			block.kind === 'heading'
 				? renderHeading(list, block, i, opts)
 				: block.kind === 'node'
-					? renderNode(list, block, inTransition, opts)
-					: renderContext(list, block, inTransition, opts);
-		if (inTransition) {
-			row.addClass('is-transition');
-			transitionStart ??= row;
+					? renderNode(list, block, isCurrent, opts)
+					: renderContext(list, block, i, isCurrent, opts);
+		if (isCurrent) {
+			row.addClass('is-current');
+			currentRow = row;
 		}
 	});
 
 	if (trail.blocks.length === 0) list.createDiv({ cls: 'wt-empty', text: 'This trail is empty.' });
-	return transitionStart;
+	return currentRow;
 }
 
 /** A thin divider that collapses its section; collapsed, it says how many nodes it hides. */
@@ -103,11 +102,9 @@ function renderHeading(list: HTMLElement, block: HeadingBlock, index: number, op
 	return divider;
 }
 
-function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, opts: TimelineOptions): HTMLElement {
+function renderNode(list: HTMLElement, block: NodeBlock, isCurrent: boolean, opts: TimelineOptions): HTMLElement {
 	const { text, trail } = opts.loaded;
-	const isCurrent = block.index === opts.nodeIndex;
 	const row = list.createDiv({ cls: 'wt-row wt-node' });
-	row.toggleClass('is-current', isCurrent);
 	row.toggleClass('is-unresolved', block.target.resolvedPath === null);
 
 	const line = row.createDiv({ cls: 'wt-line' });
@@ -132,9 +129,9 @@ function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, 
 	const children = childrenMarkdown(text, block);
 	if (head === null && children === null) return row;
 
-	// Inside the transition the node-context is always shown, so no toggle there.
-	const expanded = inTransition || opts.expanded.has(block.span.line);
-	if (!inTransition) addToggle(line, expanded, () => opts.onToggle(block.span.line));
+	// The current step is always shown in full, so no toggle there.
+	const expanded = isCurrent || opts.expanded.has(block.span.line);
+	if (!isCurrent) addToggle(line, expanded, () => opts.onToggle(block.span.line));
 	if (expanded) {
 		const body = row.createDiv({ cls: 'wt-body' });
 		if (head !== null) renderMarkdown(body.createDiv({ cls: 'wt-head' }), head, opts);
@@ -143,7 +140,13 @@ function renderNode(list: HTMLElement, block: NodeBlock, inTransition: boolean, 
 	return row;
 }
 
-function renderContext(list: HTMLElement, block: ContextBlock, inTransition: boolean, opts: TimelineOptions): HTMLElement {
+function renderContext(
+	list: HTMLElement,
+	block: ContextBlock,
+	blockIndex: number,
+	isCurrent: boolean,
+	opts: TimelineOptions,
+): HTMLElement {
 	const { text } = opts.loaded;
 	const row = list.createDiv({ cls: 'wt-row wt-context' });
 	const line = row.createDiv({ cls: 'wt-line' });
@@ -155,14 +158,19 @@ function renderContext(list: HTMLElement, block: ContextBlock, inTransition: boo
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
-	const expanded = inTransition || opts.expanded.has(block.span.line);
+	const expanded = isCurrent || opts.expanded.has(block.span.line);
+	// Clicking the text walks here; links inside it open their note instead.
+	row.addEventListener('click', (evt) => {
+		if ((evt.target as HTMLElement).closest('a')) return;
+		opts.onStep(blockIndex);
+	});
 
 	const headEl = line.createDiv({ cls: 'wt-head' });
 	headEl.toggleClass('is-clamped', !expanded);
 	if (head !== null) renderMarkdown(headEl, head, opts);
 
 	const canExpand = children !== null || (head?.length ?? 0) > LONG_HEAD;
-	if (canExpand && !inTransition) addToggle(line, expanded, () => opts.onToggle(block.span.line));
+	if (canExpand && !isCurrent) addToggle(line, expanded, () => opts.onToggle(block.span.line));
 	if (expanded && children !== null) renderMarkdown(row.createDiv({ cls: 'wt-children' }), children, opts);
 	return row;
 }

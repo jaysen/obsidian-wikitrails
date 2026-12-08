@@ -83,7 +83,7 @@
 
 /*
  * Timeline: a rail down the left. Nodes are numbered badges on the rail,
- * context-notes are small dots on it, and the transition turns it accent.
+ * context-notes are small dots on it, and the current step turns it accent.
  */
 .wt-timeline {
 	/* One type scale for every group, so Small means the same size for all three */
@@ -295,24 +295,30 @@
 	padding-left: var(--size-4-5);
 }
 
-/* The transition is highlighted in place: accent rail, tinted rows, full-contrast text */
-.wt-row.is-transition {
+/* The current step is highlighted in place: accent rail, tinted row, full-contrast text */
+.wt-row.is-current {
 	border-radius: 0;
 	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
 }
 
-.wt-row.is-transition::before {
+.wt-row.is-current::before {
 	--wt-rail-width: 3px;
 	background: var(--interactive-accent);
 }
 
-.wt-context.is-transition .wt-dot {
+.wt-context.is-current .wt-dot {
 	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
 }
 
-.wt-context.is-transition,
-.wt-node.is-transition .wt-body {
+.wt-context.is-current,
+.wt-node.is-current .wt-body {
 	color: var(--text-normal);
+}
+
+/* Clicking a context-note walks to it */
+.wt-context {
+	cursor: pointer;
 }
 
 /* Headings divide the trail, at their heading size, with the rail running through */
@@ -350,15 +356,6 @@
 	bottom: 0;
 	height: 1px;
 	background: var(--background-modifier-border);
-}
-
-.wt-divider.is-transition {
-	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
-}
-
-.wt-divider.is-transition::before {
-	--wt-rail-width: 3px;
-	background: var(--interactive-accent);
 }
 
 .wt-divider-h1 { font-size: var(--h1-size); font-weight: var(--h1-weight); color: var(--h1-color); }

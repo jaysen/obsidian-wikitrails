@@ -14,13 +14,13 @@ export default class WikiTrailsPlugin extends Plugin {
 			callback: () => void this.openSidebar(),
 		});
 		this.addCommand({
-			id: 'next-node',
-			name: 'Go to next node',
+			id: 'next-step',
+			name: 'Go to next step',
 			checkCallback: (checking) => this.walk(1, checking),
 		});
 		this.addCommand({
-			id: 'previous-node',
-			name: 'Go to previous node',
+			id: 'previous-step',
+			name: 'Go to previous step',
 			checkCallback: (checking) => this.walk(-1, checking),
 		});
 	}
@@ -33,7 +33,7 @@ export default class WikiTrailsPlugin extends Plugin {
 	private walk(delta: 1 | -1, checking: boolean): boolean {
 		const view = this.sidebar();
 		if (!view) return false;
-		return checking ? true : view.step(delta) || true;
+		return checking ? true : view.walkBy(delta) || true;
 	}
 
 	private async openSidebar(): Promise<void> {
