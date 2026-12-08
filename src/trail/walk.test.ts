@@ -6,6 +6,7 @@ import {
 	clampStep,
 	isStep,
 	neighbours,
+	nodeForContext,
 	nodesTargeting,
 	positionForNote,
 	stepAfter,
@@ -75,6 +76,26 @@ describe('neighbours', () => {
 	it('of the intro and outro have one end', () => {
 		expect(neighbours(trail1, 0).before).toBeNull();
 		expect(neighbours(trail1, 11).after).toBeNull();
+	});
+});
+
+describe('nodeForContext', () => {
+	it('keeps the open note when it ends the jump', () => {
+		expect(nodeForContext(trail1, 2, conversation)).toBeNull();
+		expect(nodeForContext(trail1, 2, priorArt)).toBeNull();
+	});
+	it('keeps the trail note', () => {
+		expect(nodeForContext(trail1, 2, trail1.path)).toBeNull();
+	});
+	it('opens the node before from elsewhere', () => {
+		expect(nodeForContext(trail1, 5, conversation)?.index).toBe(2);
+	});
+	it('opens the first node for the intro, from further down the trail', () => {
+		const from = trail1.nodes[3]?.target.resolvedPath ?? null;
+		const node = nodeForContext(trail1, 0, from);
+		expect(node?.index).toBe(0);
+		// Once it's open, the walk stays on the intro.
+		expect(positionForNote(trail1, node?.target.resolvedPath ?? '', 0)).toBe(0);
 	});
 });
 

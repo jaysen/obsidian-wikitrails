@@ -482,3 +482,155 @@
 	--wt-context-line: 26px;
 	--wt-context-pad: 8px;
 }
+
+/* Selected: the whole row or card fills with the accent (both styles) */
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current {
+	border-color: var(--interactive-accent);
+	border-radius: var(--radius-l);
+	background: var(--interactive-accent);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-node-label,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-body,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current .wt-toggle {
+	color: var(--text-on-accent);
+}
+
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a {
+	text-decoration: underline;
+}
+
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-num {
+	border-color: var(--text-on-accent);
+	background: var(--text-on-accent);
+	color: var(--interactive-accent);
+}
+
+:is(.wt-style-rail, .wt-style-cards) .wt-context.is-current .wt-dot {
+	border-color: var(--text-on-accent);
+	background: var(--text-on-accent);
+}
+
+/* Rail: inside the filled row the rail shows as a faint on-accent line */
+.wt-style-rail .wt-row.is-current {
+	border-radius: var(--radius-m);
+}
+
+.wt-style-rail .wt-row.is-current::before {
+	background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
+}
+
+/*
+ * Cards: the rail stays, rows sit flush so it runs unbroken, and
+ * each row draws its card (::after) right of the gutter, with a short tick
+ * (.wt-line::before) from the badge or dot to the card.
+ */
+.wt-timeline.wt-style-cards {
+	--wt-tick: 4px;
+	--wt-card-inset: 4px;
+	--wt-card-x: calc(var(--wt-rail-x) + var(--wt-badge) / 2 + var(--wt-tick));
+	--wt-gutter: calc(var(--wt-card-x) + var(--size-4-3));
+}
+
+.wt-style-cards .wt-row {
+	padding-top: calc(var(--wt-pad) + var(--wt-card-inset));
+	padding-bottom: calc(var(--wt-pad) + var(--wt-card-inset));
+	padding-right: var(--size-4-4);
+	border-radius: 0;
+}
+
+.wt-style-cards .wt-row,
+.wt-style-cards .wt-row:hover,
+.wt-style-cards .wt-row.is-current {
+	background: none;
+	box-shadow: none;
+}
+
+.wt-style-cards .wt-row::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	top: var(--wt-card-inset);
+	bottom: var(--wt-card-inset);
+	left: var(--wt-card-x);
+	right: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background: var(--background-primary);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	transition: background-color 120ms ease-in-out, border-color 120ms ease-in-out;
+}
+
+/* Badges and dots sit at the card's padding, not the row's */
+.wt-style-cards .wt-num {
+	top: calc(var(--wt-pad) + var(--wt-card-inset));
+}
+
+.wt-style-cards .wt-dot {
+	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-context-line) - var(--wt-dot)) / 2);
+}
+
+/* The tick: from the edge of the badge or dot to the card, as thick as the rail */
+.wt-style-cards .wt-line::before {
+	content: '';
+	position: absolute;
+	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-marker-line) / 2 - var(--wt-rail-width) / 2);
+	left: calc(var(--wt-rail-x) + var(--wt-marker) / 2);
+	right: calc(100% - var(--wt-card-x));
+	height: var(--wt-rail-width);
+	background: var(--text-faint);
+}
+
+.wt-style-cards .wt-node {
+	--wt-marker: var(--wt-badge);
+	--wt-marker-line: var(--wt-badge);
+}
+
+.wt-style-cards .wt-context {
+	--wt-marker: var(--wt-dot);
+	--wt-marker-line: var(--wt-context-line);
+}
+
+/* Context-notes: quieter cards, no border, a faint tint unlike both the nodes' cards and the sidebar */
+.wt-style-cards .wt-context::after {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--text-normal) 5%, var(--background-secondary));
+	box-shadow: none;
+}
+
+.wt-style-cards .wt-row:hover::after {
+	border-color: var(--interactive-accent);
+}
+
+/* Selected: accent rail, tick and filled card */
+.wt-style-cards .wt-row.is-current::after {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+}
+
+.wt-style-cards .wt-row.is-current .wt-line::before {
+	background: var(--interactive-accent);
+}
+
+/* The badge sits on the rail, outside the card, so it keeps the rail's accent fill */
+.wt-style-cards .wt-node.is-current .wt-num {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.wt-style-cards .wt-context.is-current .wt-dot {
+	border-color: var(--interactive-accent);
+	background: var(--interactive-accent);
+}
+
+/* Headings: a dotted rule instead of a solid one */
+.wt-style-cards .wt-divider::after {
+	height: 0;
+	border-bottom: 1px dashed var(--background-modifier-border);
+	background: none;
+}

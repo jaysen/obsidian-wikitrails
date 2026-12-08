@@ -5,13 +5,14 @@ import {
 	blockOfNode,
 	clampStep,
 	neighbours,
+	nodeForContext,
 	nodesTargeting,
 	positionForNote,
 	stepAfter,
 	stepBefore,
 	stepCounter,
 } from '../trail/walk';
-import { renderTimeline, TextSize } from './timeline';
+import { renderTimeline, TextSize, TimelineStyle } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
@@ -27,6 +28,7 @@ interface WalkState {
 	nodeSize: TextSize;
 	nodeContextSize: TextSize;
 	contextSize: TextSize;
+	style: TimelineStyle;
 }
 
 type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
@@ -37,6 +39,15 @@ const TEXT_SIZES: { size: TextSize; label: string }[] = [
 	{ size: 'large', label: 'Large' },
 ];
 
+const STYLES: { style: TimelineStyle; label: string }[] = [
+	{ style: 'rail', label: 'Rail' },
+	{ style: 'cards', label: 'Cards' },
+];
+
+function timelineStyle(value: unknown): TimelineStyle {
+	return STYLES.some((t) => t.style === value) ? (value as TimelineStyle) : 'rail';
+}
+
 function textSize(value: unknown): TextSize {
 	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
@@ -46,7 +57,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium' };
+	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail' };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -123,6 +134,7 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: textSize(s.nodeSize),
 			nodeContextSize: textSize(s.nodeContextSize),
 			contextSize: textSize(s.contextSize),
+			style: timelineStyle(s.style),
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
@@ -214,6 +226,7 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: this.walk.nodeSize,
 			nodeContextSize: this.walk.nodeContextSize,
 			contextSize: this.walk.contextSize,
+			style: this.walk.style,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
@@ -368,9 +381,23 @@ export class TrailSidebarView extends ItemView {
 		editor.focus();
 	}
 
-	/** A menu with a size each for nodes, node-context and context-notes. */
+	/** A menu with the timeline style, then a size each for nodes, node-context and context-notes. */
 	private showTextSizeMenu(evt: MouseEvent): void {
 		const menu = new Menu();
+		menu.addItem((item) => item.setTitle('Style').setIsLabel(true));
+		for (const { style, label } of STYLES) {
+			menu.addItem((item) =>
+				item
+					.setTitle(label)
+					.setChecked(this.walk.style === style)
+					.onClick(() => {
+						this.walk.style = style;
+						this.app.workspace.requestSaveLayout();
+						this.render(false);
+					}),
+			);
+		}
+		menu.addSeparator();
 		const group = (title: string, key: SizeKey) => {
 			menu.addItem((item) => item.setTitle(title).setIsLabel(true));
 			for (const { size, label } of TEXT_SIZES) {
@@ -416,18 +443,11 @@ export class TrailSidebarView extends ItemView {
 		else if (block?.kind === 'context') await this.goToContext(loaded, step);
 	}
 
-	/**
-	 * Moves the walk to a context-note. The open note stays if it's either end of
-	 * the context-note's jump (or the trail note); otherwise the node before opens,
-	 * which brings the walk back on the trail.
-	 */
+	/** Moves the walk to a context-note, opening a node on its jump if the open note isn't one ({@link nodeForContext}). */
 	private async goToContext(loaded: LoadedTrail, step: number): Promise<void> {
 		this.moveTo(loaded, step);
-		const { before, after } = neighbours(loaded.trail, step);
-		const open = this.app.workspace.getActiveFile()?.path ?? null;
-		const onJump =
-			open !== null && (open === loaded.trail.path || [before, after].some((n) => n?.target.resolvedPath === open));
-		if (!onJump && before?.target.resolvedPath) await this.openTarget(loaded, before);
+		const node = nodeForContext(loaded.trail, step, this.app.workspace.getActiveFile()?.path ?? null);
+		if (node) await this.openTarget(loaded, node);
 		else await this.refresh(true);
 	}
 
