@@ -4,9 +4,9 @@ What to do next. Decisions are in [design.md](design.md); parked ideas are in [i
 
 ## 1. Test before you build
 
-Write three trails by hand in `test-vault/`, using the convention in [design.md](design.md). Record each problem that you find. These problems are the requirements for the plugin.
+Write three trails by hand in `wikitrails-test-vault/`, using the convention in [design.md](design.md). Record each problem that you find. These problems are the requirements for the plugin.
 
-- [x] Create `test-vault/` with a few real notes (see `test-vault/README.md`)
+- [x] Create `wikitrails-test-vault/` with a few real notes (see `wikitrails-test-vault/README.md`)
 - [ ] Trail 1: *How wiki trails came together*: basic convention (drafted; walk it by hand)
 - [ ] Trail 2: *Hypertext history (draft)*: edge cases (drafted; walk it by hand)
 - [ ] Trail 3: *WikiTrails Example*: long trail, sub-trail cycle (drafted; walk it by hand)

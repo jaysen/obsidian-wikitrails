@@ -1,4 +1,4 @@
-/** Test support only: loads trails from test-vault/ through {@link fakeCache}. */
+/** Test support only: loads trails from wikitrails-test-vault/ through {@link fakeCache}. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,7 @@ import { extractTrail } from '../extract';
 import type { LinkResolver, Trail } from '../types';
 import { fakeCache } from './fake-cache';
 
-const VAULT = fileURLToPath(new URL('../../../test-vault', import.meta.url));
+const VAULT = fileURLToPath(new URL('../../../wikitrails-test-vault', import.meta.url));
 
 /** Vault-relative paths of every note in the test vault. */
 const vaultFiles: string[] = ['notes', 'trails'].flatMap((dir) =>
