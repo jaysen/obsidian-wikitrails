@@ -86,18 +86,21 @@
  * context-notes are small dots on it, and the transition turns it accent.
  */
 .wt-timeline {
+	/* One type scale for every group, so Small means the same size for all three */
+	--wt-text-small: var(--font-ui-small);
+	--wt-text-medium: var(--font-ui-medium);
+	--wt-text-large: calc(var(--font-ui-medium) * 1.2);
 	/* Node size (Text size menu → Nodes) */
-	--wt-node-font: var(--font-ui-medium);
+	--wt-node-font: var(--wt-text-medium);
 	--wt-badge: 22px;
 	--wt-node-line: 22px;
 	--wt-node-pad: 10px;
 	/* Node-context size (Text size menu → Node-context) */
-	--wt-node-context-font: var(--font-ui-small);
-	/* Context-note size (Text size menu → Context-notes); larger inside the transition */
-	--wt-context-font: var(--font-ui-smaller);
-	--wt-context-active-font: var(--font-ui-small);
+	--wt-node-context-font: var(--wt-text-medium);
+	/* Context-note size (Text size menu → Context-notes) */
+	--wt-context-font: var(--wt-text-medium);
 	--wt-dot: 9px;
-	--wt-context-line: 18px;
+	--wt-context-line: 22px;
 	--wt-context-pad: 6px;
 	/* The rail sits under the badge's centre; text starts past it */
 	--wt-rail-x: calc(var(--wt-badge) / 2 + 9px);
@@ -312,10 +315,6 @@
 	color: var(--text-normal);
 }
 
-.wt-context.is-transition {
-	font-size: var(--wt-context-active-font);
-}
-
 /* Headings divide the trail, at their heading size, with the rail running through */
 .wt-divider {
 	position: relative;
@@ -462,41 +461,39 @@
 	color: var(--text-faint);
 }
 
-/* Text size presets */
+/* Text size presets: Small, Medium and Large are the same font size in every group */
 .wt-timeline.wt-nodes-small {
-	--wt-node-font: var(--font-ui-small);
-	--wt-badge: 18px;
-	--wt-node-line: 18px;
-	--wt-node-pad: 6px;
+	--wt-node-font: var(--wt-text-small);
+	--wt-badge: 20px;
+	--wt-node-line: 20px;
+	--wt-node-pad: 8px;
 }
 
 .wt-timeline.wt-nodes-large {
-	--wt-node-font: var(--font-ui-large);
-	--wt-badge: 28px;
-	--wt-node-line: 28px;
+	--wt-node-font: var(--wt-text-large);
+	--wt-badge: 26px;
+	--wt-node-line: 26px;
 	--wt-node-pad: 12px;
 }
 
 .wt-timeline.wt-node-context-small {
-	--wt-node-context-font: var(--font-ui-smaller);
+	--wt-node-context-font: var(--wt-text-small);
 }
 
 .wt-timeline.wt-node-context-large {
-	--wt-node-context-font: var(--font-ui-medium);
+	--wt-node-context-font: var(--wt-text-large);
 }
 
 .wt-timeline.wt-context-small {
-	--wt-context-font: var(--font-smallest);
-	--wt-context-active-font: var(--font-ui-smaller);
+	--wt-context-font: var(--wt-text-small);
 	--wt-dot: 8px;
-	--wt-context-line: 16px;
-	--wt-context-pad: 4px;
+	--wt-context-line: 20px;
+	--wt-context-pad: 5px;
 }
 
 .wt-timeline.wt-context-large {
-	--wt-context-font: var(--font-ui-small);
-	--wt-context-active-font: var(--font-ui-medium);
+	--wt-context-font: var(--wt-text-large);
 	--wt-dot: 10px;
-	--wt-context-line: 21px;
+	--wt-context-line: 26px;
 	--wt-context-pad: 8px;
 }
