@@ -573,22 +573,25 @@
 	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-context-line) - var(--wt-dot)) / 2);
 }
 
-/* The tick from the rail marker to the card */
+/* The tick: from the edge of the badge or dot to the card, as thick as the rail */
 .wt-style-cards .wt-line::before {
 	content: '';
 	position: absolute;
-	left: calc(var(--wt-card-x) - var(--wt-tick) + 2px);
-	width: calc(var(--wt-tick) - 4px);
-	height: 2px;
+	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-marker-line) / 2 - var(--wt-rail-width) / 2);
+	left: calc(var(--wt-rail-x) + var(--wt-marker) / 2);
+	right: calc(100% - var(--wt-card-x));
+	height: var(--wt-rail-width);
 	background: var(--text-faint);
 }
 
-.wt-style-cards .wt-node .wt-line::before {
-	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-badge) / 2 - 1px);
+.wt-style-cards .wt-node {
+	--wt-marker: var(--wt-badge);
+	--wt-marker-line: var(--wt-badge);
 }
 
-.wt-style-cards .wt-context .wt-line::before {
-	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-context-line) / 2 - 1px);
+.wt-style-cards .wt-context {
+	--wt-marker: var(--wt-dot);
+	--wt-marker-line: var(--wt-context-line);
 }
 
 /* Context-notes: quieter cards, no border */
