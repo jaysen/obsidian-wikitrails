@@ -1,0 +1,354 @@
+import { Component, debounce, ItemView, Keymap, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import type { NodeBlock } from '../trail/types';
+import { sectionsContaining } from '../trail/sections';
+import { clampNodeIndex, positionForNote, transitionRange } from '../trail/walk';
+import { renderTimeline } from './timeline';
+import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
+
+export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
+
+/** What the sidebar keeps across restarts, through Obsidian's saved layout. */
+interface WalkState {
+	/** The trail picked in the dropdown. */
+	trailPath: string | null;
+	/** The walk position. An index, not a note, so a repeated note is unambiguous. */
+	nodeIndex: number | null;
+	/** Hide context-notes and show only the nodes. */
+	outline: boolean;
+}
+
+/**
+ * The trail sidebar (docs/sidebar-design-2.md): walk buttons, the active
+ * trail's timeline, and one line for each other trail through the open note.
+ */
+export class TrailSidebarView extends ItemView {
+	private walk: WalkState = { trailPath: null, nodeIndex: null, outline: false };
+	private expanded = new Set<number>();
+	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
+	private collapsed = new Set<number>();
+	/** The trail and node last drawn, to tell when the walk has arrived somewhere new. */
+	private shownAt = '';
+	private active: LoadedTrail | null = null;
+	/** Trails in the dropdown: the active one, the open note if it's a trail, and the trails through the open note. */
+	private choices: LoadedTrail[] = [];
+	/** Trails through the open note, other than the active one. */
+	private others: LoadedTrail[] = [];
+	private offTrail = false;
+	private renderScope: Component | null = null;
+	private refreshToken = 0;
+	private readonly requestRefresh = debounce(() => void this.refresh(false), 200, true);
+
+	constructor(leaf: WorkspaceLeaf) {
+		super(leaf);
+	}
+
+	getViewType(): string {
+		return VIEW_TYPE_TRAIL_SIDEBAR;
+	}
+
+	getDisplayText(): string {
+		return 'Wiki trails';
+	}
+
+	getIcon(): string {
+		return 'route';
+	}
+
+	async onOpen(): Promise<void> {
+		this.contentEl.addClass('wt-sidebar');
+		const { workspace, metadataCache, vault } = this.app;
+
+		this.registerEvent(workspace.on('file-open', () => void this.refresh(true)));
+		this.registerEvent(
+			metadataCache.on('changed', (file) => {
+				if (file.path === this.walk.trailPath || isTrailFile(this.app, file)) this.requestRefresh();
+			}),
+		);
+		this.registerEvent(
+			vault.on('rename', (file, oldPath) => {
+				if (oldPath === this.walk.trailPath) this.walk.trailPath = file.path;
+				this.requestRefresh();
+			}),
+		);
+		this.registerEvent(
+			vault.on('delete', (file) => {
+				if (file.path === this.walk.trailPath) this.walk = { ...this.walk, trailPath: null, nodeIndex: null };
+				this.requestRefresh();
+			}),
+		);
+		this.registerDomEvent(this.contentEl, 'click', (evt) => this.onLinkClick(evt));
+		this.registerDomEvent(this.contentEl, 'mouseover', (evt) => this.onLinkHover(evt));
+
+		workspace.onLayoutReady(() => void this.refresh(true));
+	}
+
+	async onClose(): Promise<void> {
+		this.renderScope?.unload();
+	}
+
+	getState(): Record<string, unknown> {
+		return { ...super.getState(), ...this.walk };
+	}
+
+	async setState(state: unknown, result: ViewStateResult): Promise<void> {
+		const s = (state ?? {}) as Partial<WalkState>;
+		this.walk = {
+			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
+			nodeIndex: typeof s.nodeIndex === 'number' ? s.nodeIndex : null,
+			outline: s.outline === true,
+		};
+		await super.setState(state, result);
+		await this.refresh(true);
+	}
+
+	/** Walks one node forward or back. Returns false when there's nowhere to go. */
+	step(delta: 1 | -1): boolean {
+		if (!this.active) return false;
+		const { nodeIndex } = this.walk;
+		const target = nodeIndex === null ? (delta > 0 ? 0 : -1) : nodeIndex + delta;
+		if (target < 0 || target >= this.active.trail.nodes.length) return false;
+		void this.openNode(this.active, target);
+		return true;
+	}
+
+	/** Re-reads the trails and works out where the walk is, then redraws. */
+	private async refresh(scroll: boolean): Promise<void> {
+		const token = ++this.refreshToken;
+		const note = this.app.workspace.getActiveFile();
+		const notePath = note?.extension === 'md' ? note.path : null;
+
+		const through = note ? await trailsThrough(this.app, note) : [];
+		const own = note && isTrailFile(this.app, note) ? await loadTrail(this.app, note) : null;
+
+		// Keep the active trail while it exists, even off it; otherwise start one from the open note.
+		let active = this.walk.trailPath ? await this.findLoaded(this.walk.trailPath, [own, ...through]) : null;
+		active ??= own ?? through[0] ?? null;
+		if (token !== this.refreshToken) return;
+
+		const trailPath = active?.trail.path ?? null;
+		let nodeIndex = active ? clampNodeIndex(active.trail, this.walk.nodeIndex) : null;
+		this.offTrail = false;
+		if (active && notePath !== null && notePath !== active.trail.path) {
+			const position = positionForNote(active.trail, notePath, nodeIndex);
+			if (position === null) this.offTrail = nodeIndex !== null;
+			else nodeIndex = position;
+		}
+
+		const trailChanged = trailPath !== this.walk.trailPath;
+		const moved = trailChanged || nodeIndex !== this.walk.nodeIndex;
+		if (trailChanged) this.resetBlockState();
+		this.walk = { ...this.walk, trailPath, nodeIndex };
+		if (moved) this.app.workspace.requestSaveLayout();
+		// The walk never disappears into a collapsed section: arriving opens it.
+		const at = `${trailPath ?? ''}#${nodeIndex ?? ''}`;
+		const arrived = at !== this.shownAt;
+		this.shownAt = at;
+		const range = active && arrived ? transitionRange(active.trail, nodeIndex) : null;
+		if (active && range) for (const line of sectionsContaining(active.trail, range.to)) this.collapsed.delete(line);
+
+		this.active = active;
+		this.choices = uniqueTrails([active, own, ...through]);
+		this.others = through.filter((t) => t.trail.path !== trailPath);
+		this.render(scroll || moved);
+	}
+
+	private async findLoaded(path: string, loaded: (LoadedTrail | null)[]): Promise<LoadedTrail | null> {
+		return loaded.find((t) => t?.trail.path === path) ?? (await loadTrailAt(this.app, path));
+	}
+
+	private render(scrollToTransition: boolean): void {
+		const el = this.contentEl;
+		const scrollTop = el.scrollTop;
+		if (this.renderScope) this.removeChild(this.renderScope);
+		this.renderScope = this.addChild(new Component());
+		el.empty();
+
+		const active = this.active;
+		if (!active) {
+			el.createDiv({ cls: 'wt-empty', text: 'Open a note on a trail, or a trail note, to walk it.' });
+			return;
+		}
+
+		this.renderHeader(el, active);
+		const transition = renderTimeline(el, {
+			app: this.app,
+			component: this.renderScope,
+			loaded: active,
+			nodeIndex: this.walk.nodeIndex,
+			outline: this.walk.outline,
+			expanded: this.expanded,
+			collapsed: this.collapsed,
+			onOpenNode: (i) => void this.openNode(active, i),
+			onToggle: (line) => this.toggle(this.expanded, line),
+			onToggleSection: (line) => this.toggle(this.collapsed, line),
+		});
+		this.renderCrossroads(el);
+
+		if (scrollToTransition && transition) transition.scrollIntoView({ block: 'nearest' });
+		else el.scrollTop = scrollTop;
+	}
+
+	private renderHeader(el: HTMLElement, active: LoadedTrail): void {
+		const { nodes } = active.trail;
+		const { nodeIndex } = this.walk;
+		const header = el.createDiv({ cls: 'wt-header' });
+
+		const top = header.createDiv({ cls: 'wt-header-top' });
+		const select = top.createEl('select', { cls: 'dropdown wt-trail-picker' });
+		for (const choice of this.choices) {
+			const option = select.createEl('option', { text: choice.trail.name, value: choice.trail.path });
+			option.selected = choice === active;
+		}
+		select.addEventListener('change', () => this.selectTrail(select.value));
+
+		top.createSpan({
+			cls: 'wt-count',
+			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
+		});
+		const outline = top.createEl('button', {
+			cls: 'clickable-icon wt-outline-toggle',
+			attr: { 'aria-label': this.walk.outline ? 'Show context-notes' : 'Show nodes only' },
+		});
+		outline.toggleClass('is-active', this.walk.outline);
+		setIcon(outline, 'list');
+		outline.addEventListener('click', () => {
+			this.walk.outline = !this.walk.outline;
+			this.app.workspace.requestSaveLayout();
+			this.render(false);
+		});
+
+		const walkRow = header.createDiv({ cls: 'wt-walk' });
+		const prev = nodeIndex === null ? undefined : nodes[nodeIndex - 1];
+		const next = nodes[nodeIndex === null ? 0 : nodeIndex + 1];
+		this.walkButton(walkRow, 'wt-prev', prev, '◀ ', '', () => this.step(-1));
+		this.walkButton(walkRow, 'wt-next', next, '', ' ▶', () => this.step(1));
+
+		const current = nodeIndex === null ? undefined : nodes[nodeIndex];
+		if (this.offTrail && current) {
+			const off = header.createDiv({ cls: 'wt-off-trail' });
+			off.createSpan({ text: 'Off trail · ' });
+			off.createEl('a', { text: `back to ${current.index + 1} ${current.target.label}` }).addEventListener(
+				'click',
+				() => void this.openNode(active, current.index),
+			);
+		}
+	}
+
+	private walkButton(
+		row: HTMLElement,
+		cls: string,
+		node: NodeBlock | undefined,
+		before: string,
+		after: string,
+		onClick: () => void,
+	): void {
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text: node ? `${before}${node.target.label}${after}` : '' });
+		button.disabled = node === undefined;
+		if (node) button.setAttr('aria-label', `${before ? 'Previous' : 'Next'}: ${node.target.label}`);
+		button.addEventListener('click', onClick);
+	}
+
+	/** One line per other trail through the open note: `name ◀ previous · next ▶`. */
+	private renderCrossroads(el: HTMLElement): void {
+		const note = this.app.workspace.getActiveFile();
+		if (!note || this.others.length === 0) return;
+		const section = el.createDiv({ cls: 'wt-crossroads' });
+		section.createDiv({ cls: 'wt-crossroads-title', text: 'Other trails through this note' });
+
+		for (const other of this.others) {
+			const position = positionForNote(other.trail, note.path, null) ?? 0;
+			const row = section.createDiv({ cls: 'wt-crossroad' });
+			row.createEl('a', { cls: 'wt-crossroad-name', text: other.trail.name }).addEventListener('click', () =>
+				this.selectTrail(other.trail.path, position),
+			);
+			const nav = row.createSpan({ cls: 'wt-crossroad-nav' });
+			this.crossroadLink(nav, other, position - 1, '◀ ');
+			nav.createSpan({ text: ' · ' });
+			this.crossroadLink(nav, other, position + 1, '', ' ▶');
+		}
+	}
+
+	private crossroadLink(nav: HTMLElement, trail: LoadedTrail, index: number, before: string, after = ''): void {
+		const node = trail.trail.nodes[index];
+		if (!node) {
+			nav.createSpan({ cls: 'wt-muted', text: `${before}—${after}` });
+			return;
+		}
+		nav.createEl('a', { text: `${before}${node.target.label}${after}` }).addEventListener(
+			'click',
+			() => void this.openNode(trail, index),
+		);
+	}
+
+	private selectTrail(path: string, nodeIndex?: number): void {
+		const chosen = this.choices.find((t) => t.trail.path === path) ?? this.others.find((t) => t.trail.path === path);
+		const note = this.app.workspace.getActiveFile();
+		this.walk = {
+			...this.walk,
+			trailPath: path,
+			nodeIndex: nodeIndex ?? (chosen && note ? positionForNote(chosen.trail, note.path, null) : null),
+		};
+		this.resetBlockState();
+		this.app.workspace.requestSaveLayout();
+		void this.refresh(true);
+	}
+
+	private toggle(set: Set<number>, line: number): void {
+		if (!set.delete(line)) set.add(line);
+		this.render(false);
+	}
+
+	private resetBlockState(): void {
+		this.expanded.clear();
+		this.collapsed.clear();
+	}
+
+	/** Moves the walk to a node and opens its note. A broken link opens the way Obsidian does: it creates the note. */
+	private async openNode(loaded: LoadedTrail, index: number): Promise<void> {
+		const node = loaded.trail.nodes[index];
+		if (!node) return;
+		if (loaded.trail.path !== this.walk.trailPath) this.resetBlockState();
+		this.walk = { ...this.walk, trailPath: loaded.trail.path, nodeIndex: index };
+		this.app.workspace.requestSaveLayout();
+
+		const { resolvedPath, linkpath, subpath } = node.target;
+		const link = (resolvedPath ?? linkpath) + (subpath ?? '');
+		const alreadyOpen = this.app.workspace.getActiveFile()?.path === resolvedPath;
+		await this.app.workspace.openLinkText(link, loaded.trail.path, false);
+		// Opening a heading in the note that's already open doesn't fire file-open.
+		if (alreadyOpen) await this.refresh(true);
+	}
+
+	/** Links inside rendered context open like links in a note. */
+	private onLinkClick(evt: MouseEvent): void {
+		const link = (evt.target as HTMLElement).closest<HTMLElement>('a.internal-link');
+		const href = link?.dataset.href ?? link?.getAttr('href');
+		if (!href || !this.active) return;
+		evt.preventDefault();
+		void this.app.workspace.openLinkText(href, this.active.trail.path, Keymap.isModEvent(evt));
+	}
+
+	/** Page preview on hover, for nodes and for links in context. */
+	private onLinkHover(evt: MouseEvent): void {
+		const link = (evt.target as HTMLElement).closest<HTMLElement>('a.internal-link, a.wt-node-label');
+		const href = link?.dataset.href ?? link?.getAttr('href');
+		if (!link || !href || !this.active) return;
+		this.app.workspace.trigger('hover-link', {
+			event: evt,
+			source: VIEW_TYPE_TRAIL_SIDEBAR,
+			hoverParent: this,
+			targetEl: link,
+			linktext: href,
+			sourcePath: this.active.trail.path,
+		});
+	}
+}
+
+function uniqueTrails(trails: (LoadedTrail | null)[]): LoadedTrail[] {
+	const seen = new Set<string>();
+	return trails.filter((t): t is LoadedTrail => {
+		if (!t || seen.has(t.trail.path)) return false;
+		seen.add(t.trail.path);
+		return true;
+	});
+}

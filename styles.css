@@ -1,8 +1,274 @@
-/*
+/* Wiki trails sidebar: docs/sidebar-design-2.md */
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.wt-sidebar {
+	padding: 0;
+	font-size: var(--font-ui-small);
+}
 
-If your plugin does not need CSS, delete this file.
+.wt-empty {
+	padding: var(--size-4-4);
+	color: var(--text-muted);
+}
 
-*/
+/* Header: trail picker, count, walk buttons */
+.wt-header {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: var(--size-4-2) var(--size-4-3);
+	background: var(--background-secondary);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.wt-header-top {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.wt-trail-picker {
+	flex: 1;
+	min-width: 0;
+	font-weight: var(--font-semibold);
+}
+
+.wt-count {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.wt-outline-toggle.is-active {
+	color: var(--interactive-accent);
+}
+
+.wt-walk {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-2);
+}
+
+.wt-walk-button {
+	max-width: 48%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wt-walk-button:disabled {
+	visibility: hidden;
+}
+
+.wt-off-trail {
+	margin-top: var(--size-4-2);
+	color: var(--text-muted);
+}
+
+.wt-off-trail a {
+	cursor: pointer;
+}
+
+/* Timeline */
+.wt-timeline {
+	padding: var(--size-4-2) 0;
+}
+
+.wt-row {
+	padding: var(--size-2-1) var(--size-4-3);
+	border-left: 3px solid transparent;
+}
+
+.wt-line {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+}
+
+.wt-toggle {
+	margin-left: auto;
+	padding: 0 var(--size-2-1);
+	flex-shrink: 0;
+}
+
+.wt-num,
+.wt-dot {
+	flex-shrink: 0;
+	min-width: 1.2em;
+	text-align: right;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Nodes stand out */
+.wt-node .wt-node-label {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.wt-node .wt-node-label:hover {
+	text-decoration: underline;
+}
+
+.wt-node.is-unresolved .wt-node-label {
+	opacity: 0.6;
+	font-style: italic;
+}
+
+.wt-node.is-current .wt-num,
+.wt-node.is-current .wt-node-label {
+	color: var(--text-accent);
+	font-weight: var(--font-bold);
+}
+
+/* Other context-notes are lighter */
+.wt-context {
+	color: var(--text-faint);
+	font-size: var(--font-smallest);
+}
+
+.wt-head {
+	min-width: 0;
+	flex: 1;
+}
+
+.wt-head.is-clamped {
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.wt-head.is-clamped > * {
+	display: inline;
+}
+
+.wt-sidebar .wt-head p,
+.wt-sidebar .wt-children p {
+	margin: 0;
+}
+
+.wt-sidebar .wt-children ul,
+.wt-sidebar .wt-children ol {
+	margin: var(--size-2-1) 0;
+	padding-left: var(--size-4-5);
+}
+
+.wt-body,
+.wt-children {
+	margin-left: calc(1.2em + var(--size-4-2));
+}
+
+.wt-node .wt-body {
+	color: var(--text-muted);
+}
+
+/* The transition is highlighted in place */
+.wt-row.is-transition {
+	border-left-color: var(--interactive-accent);
+	background: var(--background-modifier-hover);
+}
+
+.wt-context.is-transition,
+.wt-node.is-transition .wt-body {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+}
+
+/* Headings become thin dividers */
+.wt-divider {
+	margin: var(--size-4-2) var(--size-4-3) var(--size-2-1);
+	padding-bottom: var(--size-2-1);
+	border-bottom: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+	font-size: var(--font-smallest);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+/* Other trails through this note */
+.wt-crossroads {
+	padding: var(--size-4-2) var(--size-4-3);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.wt-crossroads-title {
+	margin-bottom: var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-smallest);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.wt-crossroad {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	padding: var(--size-2-1) 0;
+}
+
+.wt-crossroad a {
+	cursor: pointer;
+}
+
+.wt-crossroad-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wt-crossroad-nav {
+	flex-shrink: 0;
+	color: var(--text-muted);
+}
+
+.wt-muted {
+	color: var(--text-faint);
+}
+
+/* Collapsible sections */
+.wt-divider {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	cursor: pointer;
+}
+
+.wt-divider:hover,
+.wt-divider:focus-visible {
+	color: var(--text-normal);
+}
+
+.wt-divider-icon {
+	display: flex;
+	flex-shrink: 0;
+}
+
+.wt-divider-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.wt-divider-text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wt-divider-count {
+	flex-shrink: 0;
+	text-transform: none;
+	letter-spacing: normal;
+	color: var(--text-faint);
+}
+
+.wt-divider-h2 {
+	padding-left: var(--size-4-2);
+}
+
+.wt-divider-h3 {
+	padding-left: var(--size-4-4);
+}

@@ -8,12 +8,15 @@ tags: [wiki-trails]
 - How the wiki trails idea came together, from a lost chat log to a plugin.
 	- the chat log is in the [[Claude]] chat history
 - [[conversation-trails]] - Start here. Chat logs kept reasoning that my notes lost. If a conversation is worth keeping as a record, so is a walk through notes.
+## history
 - the discussion turned to prior art
 - [[WikiTrails PriorArt]] - created a list and discussion of prior art
 - [[As We May Think]] - Bush named this in 1945: the Memex's associative trails, recorded, named and shared. The idea is old. Nobody built it.
 - From the earliest to the latest - note that tech tree allowed for its implementation
 - [[Federated Wiki]] Pages that carry their fork history between sites.
 - Trails need the same features as FedWiki: publish, fork, cite.
+
+# the Project
 - [[WikiTrails Idea]] It comes together:
 	- nodes are the pages on the trail
 	- context-notes are the notes around and in-between

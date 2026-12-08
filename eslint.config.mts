@@ -10,6 +10,7 @@ export default defineConfig(
 		'version-bump.mjs',
 		'versions.json',
 		'main.js',
+		'wikitrails-test-vault',
 		'package.json',
 		'package-lock.json',
 		'tsconfig.json',
@@ -45,6 +46,13 @@ export default defineConfig(
 					],
 				},
 			],
+		},
+	},
+	{
+		// Tests and their fixtures run in Node, never in Obsidian.
+		files: ['src/**/*.test.ts', 'src/**/testing/**/*.ts'],
+		rules: {
+			'obsidianmd/no-nodejs-modules': 'off',
 		},
 	},
 );
