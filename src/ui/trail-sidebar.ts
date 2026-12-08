@@ -205,6 +205,8 @@ export class TrailSidebarView extends ItemView {
 			cls: 'wt-count',
 			text: `${nodeIndex === null ? '–' : nodeIndex + 1}/${nodes.length}`,
 		});
+		this.iconButton(top, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
+		this.iconButton(top, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
 		const outline = top.createEl('button', {
 			cls: 'clickable-icon wt-outline-toggle',
 			attr: { 'aria-label': this.walk.outline ? 'Show context-notes' : 'Show nodes only' },
@@ -242,7 +244,9 @@ export class TrailSidebarView extends ItemView {
 		after: string,
 		onClick: () => void,
 	): void {
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, text: node ? `${before}${node.target.label}${after}` : '' });
+		const button = row.createEl('button', { cls: `wt-walk-button ${cls}` });
+		// The label goes in its own span: Obsidian centres button content with flexbox, which defeats text-overflow.
+		if (node) button.createSpan({ cls: 'wt-walk-label', text: `${before}${node.target.label}${after}` });
 		button.disabled = node === undefined;
 		if (node) button.setAttr('aria-label', `${before ? 'Previous' : 'Next'}: ${node.target.label}`);
 		button.addEventListener('click', onClick);
@@ -295,6 +299,22 @@ export class TrailSidebarView extends ItemView {
 
 	private toggle(set: Set<number>, line: number): void {
 		if (!set.delete(line)) set.add(line);
+		this.render(false);
+	}
+
+	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: () => void): void {
+		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
+		setIcon(button, icon);
+		button.addEventListener('click', onClick);
+	}
+
+	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
+	private setAllOpen(loaded: LoadedTrail, open: boolean): void {
+		this.resetBlockState();
+		for (const block of loaded.trail.blocks) {
+			if (open && block.kind !== 'heading') this.expanded.add(block.span.line);
+			if (!open && block.kind === 'heading') this.collapsed.add(block.span.line);
+		}
 		this.render(false);
 	}
 
