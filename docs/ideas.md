@@ -27,6 +27,7 @@ Decided against for v0; revisit when hand-written trails show a need.
 - **Diversions:** nested bullets that start with a link, read as a side trip off a node that returns to the main path. Local to the trail. In v0 they are references, so any written meanwhile show how people want them to work.
 - **Sub-trails:** a node whose target is another trail note. Reusable, with its own ID. Needs no new syntax (a node can already link to a trail); open is whether the walk view goes *into* it or treats it as one stop. A diversion that grows can be extracted into a sub-trail.
 - **Embeds as nodes** (`- ![[X]]`). They live in `cache.embeds`, not `cache.links`. Add if anyone misses them.
+- **Mouse wheel to walk** (over the nav bar, or modifier+wheel over the timeline). Dropped, Dec 2026: hotkeys on the walk commands (e.g. Ctrl+Alt+Up/Down) do the same job. The wheel would also need throttling (trackpads send a stream of events, and each node step opens a note and adds to Back/Forward history), and plain wheel over the timeline clashes with scrolling.
 
 ## Future ideas
 

@@ -718,11 +718,11 @@
  */
 .wt-timeline.wt-style-focus {
 	/* Size of the current step */
-	--wt-focus-current: 1.45;
+	--wt-focus-current: 1.33;
 	/* How much smaller each step away gets. Bigger = sharper focus, 0 = no change */
-	--wt-focus-falloff: 0.25;
+	--wt-focus-falloff: 0.10;
 	/* Smallest size, however far away. 1 stops far steps shrinking below normal */
-	--wt-focus-min: 0.9;
+	--wt-focus-min: 0.85;
 	/*
 	 * How much padding and markers (badges, dots) follow the text: 1 = fully,
 	 * 0 = they keep their normal size and only the text changes.
