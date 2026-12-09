@@ -9,11 +9,10 @@ How the sidebar knows where you are. The pure parts are in `src/trail/walk.ts`; 
 | `trailPath` | The active trail: the one the dropdown shows and the buttons follow |
 | `step` | The current step, as a block index, or none before the walk starts |
 | `outline` | Show nodes only; the walk then steps through nodes only |
-| `nodeSize`, `nodeContextSize`, `contextSize` | Text size presets |
-| `style` | Timeline style: Rail or Cards |
-| `focus` | Focus: steps grow the closer they are to the current one. On by default |
 
 The walk state is saved with Obsidian's layout, so it survives a restart. Expanded blocks and collapsed sections are not saved; they reset when the active trail changes.
+
+Display settings (text sizes, style, Focus) aren't walk state. They're plugin settings, saved in the plugin's `data.json` (`src/settings.ts`), and the same for every trail.
 
 ## Steps
 

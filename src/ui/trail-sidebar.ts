@@ -1,5 +1,6 @@
 import { Component, debounce, ItemView, Keymap, MarkdownView, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { newTrail } from '../commands/new-trail';
+import type { SettingsHost } from '../settings';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import {
@@ -13,14 +14,15 @@ import {
 } from '../trail/walk';
 import { renderCrossroads } from './crossroads';
 import { renderSidebarHeader } from './sidebar-header';
-import { DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
+import { DisplayPopover, openDisplayPopover } from './display-popover';
+import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
-import { renderTimeline, TextSize, TimelineStyle } from './timeline';
+import { renderTimeline } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 
-/** What the sidebar keeps across restarts, through Obsidian's saved layout. */
+/** Where the walk is, kept across restarts through Obsidian's saved layout. Display settings are the plugin's, not the view's. */
 interface WalkState {
 	/** The trail picked in the dropdown. */
 	trailPath: string | null;
@@ -28,32 +30,6 @@ interface WalkState {
 	step: number | null;
 	/** Hide context-notes and show only the nodes. The walk then steps through nodes only. */
 	outline: boolean;
-	nodeSize: TextSize;
-	nodeContextSize: TextSize;
-	contextSize: TextSize;
-	style: TimelineStyle;
-	focus: boolean;
-}
-
-type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
-
-const TEXT_SIZES: { size: TextSize; label: string }[] = [
-	{ size: 'small', label: 'Small' },
-	{ size: 'medium', label: 'Medium' },
-	{ size: 'large', label: 'Large' },
-];
-
-const STYLES: { style: TimelineStyle; label: string }[] = [
-	{ style: 'rail', label: 'Rail' },
-	{ style: 'cards', label: 'Cards' },
-];
-
-function timelineStyle(value: unknown): TimelineStyle {
-	return STYLES.some((t) => t.style === value) ? (value as TimelineStyle) : 'rail';
-}
-
-function textSize(value: unknown): TextSize {
-	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
 
 /**
@@ -61,7 +37,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail', focus: true };
+	private walk: WalkState = { trailPath: null, step: null, outline: false };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -78,7 +54,10 @@ export class TrailSidebarView extends ItemView {
 	private refreshToken = 0;
 	private readonly requestRefresh = debounce(() => void this.refresh(false), 200, true);
 
-	constructor(leaf: WorkspaceLeaf) {
+	constructor(
+		leaf: WorkspaceLeaf,
+		private readonly host: SettingsHost,
+	) {
 		super(leaf);
 	}
 
@@ -132,20 +111,19 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		const s = (state ?? {}) as Partial<Omit<WalkState, 'style'>> & { style?: unknown };
+		const s = (state ?? {}) as Partial<WalkState>;
 		this.walk = {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			step: typeof s.step === 'number' ? s.step : null,
 			outline: s.outline === true,
-			nodeSize: textSize(s.nodeSize),
-			nodeContextSize: textSize(s.nodeContextSize),
-			contextSize: textSize(s.contextSize),
-			// Focus used to be a third style; it's now a switch, on unless turned off.
-			style: s.style === 'focus' ? 'rail' : timelineStyle(s.style),
-			focus: s.focus !== false,
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
+	}
+
+	/** Redraws with the current display settings. */
+	displayChanged(): void {
+		this.render(false);
 	}
 
 	/** Walks one step forward or back. Returns false when there's nowhere to go. */
@@ -267,11 +245,7 @@ export class TrailSidebarView extends ItemView {
 			loaded: active,
 			step: this.walk.step,
 			outline: this.walk.outline,
-			nodeSize: this.walk.nodeSize,
-			nodeContextSize: this.walk.nodeContextSize,
-			contextSize: this.walk.contextSize,
-			style: this.walk.style,
-			focus: this.walk.focus,
+			display: this.host.settings.display,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
@@ -348,52 +322,13 @@ export class TrailSidebarView extends ItemView {
 		editor.focus();
 	}
 
-	/** Opens or closes the display popover: the timeline style and focus, then a size each for nodes, node-context and context-notes. */
+	/** Opens or closes the Display popover. */
 	private toggleDisplay(evt: MouseEvent): void {
 		if (this.display) {
 			this.display.close();
 			return;
 		}
-		const apply = () => {
-			this.app.workspace.requestSaveLayout();
-			this.render(false);
-		};
-		const sizeRow = (label: string, key: SizeKey): DisplayRow<TextSize> => ({
-			label,
-			options: TEXT_SIZES.map(({ size, label }) => ({ value: size, label: label.charAt(0), title: label })),
-			current: this.walk[key],
-			onChange: (size) => {
-				this.walk[key] = size;
-				apply();
-			},
-		});
-		const rows: DisplayRow[] = [
-			{
-				label: 'Style',
-				options: STYLES.map(({ style, label }) => ({ value: style, label })),
-				current: this.walk.style,
-				onChange: (style) => {
-					this.walk.style = timelineStyle(style);
-					apply();
-				},
-			},
-			{
-				label: 'Focus',
-				options: [
-					{ value: 'off', label: 'Off' },
-					{ value: 'on', label: 'On' },
-				],
-				current: this.walk.focus ? 'on' : 'off',
-				onChange: (value) => {
-					this.walk.focus = value === 'on';
-					apply();
-				},
-			},
-			sizeRow('Nodes', 'nodeSize'),
-			sizeRow('Node-context', 'nodeContextSize'),
-			sizeRow('Context-notes', 'contextSize'),
-		] as DisplayRow[];
-		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, rows, () => (this.display = null));
+		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, displayRows(this.host), () => (this.display = null));
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
