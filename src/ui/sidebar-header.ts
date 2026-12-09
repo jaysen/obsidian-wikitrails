@@ -21,7 +21,7 @@ export interface SidebarHeaderOptions {
 	onSelectTrail: (path: string) => void;
 	onPickTrail: () => void;
 	onNewTrail: () => void;
-	onToggleDisplay: (evt: MouseEvent) => void;
+	onToggleDisplay: () => void;
 	onOpenTrailNote: (evt: MouseEvent) => void;
 	onSetAllOpen: (open: boolean) => void;
 	onToggleOutline: () => void;
@@ -47,7 +47,7 @@ export function renderSidebarHeader(el: HTMLElement, opts: SidebarHeaderOptions)
 	top.createSpan({ cls: 'wt-count', text: stepCounter(trail, step) });
 	iconButton(top, 'search', 'Open trail', () => opts.onPickTrail());
 	iconButton(top, 'plus', 'New trail', () => opts.onNewTrail());
-	iconButton(top, 'a-large-small', 'Display', (evt) => opts.onToggleDisplay(evt)).addClass(DISPLAY_TOGGLE_CLASS);
+	iconButton(top, 'a-large-small', 'Display', () => opts.onToggleDisplay()).addClass(DISPLAY_TOGGLE_CLASS);
 
 	// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
 	const nav = header.createDiv({ cls: 'wt-walk' });

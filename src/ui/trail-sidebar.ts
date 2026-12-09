@@ -14,7 +14,7 @@ import {
 } from '../trail/walk';
 import { renderCrossroads } from './crossroads';
 import { renderSidebarHeader } from './sidebar-header';
-import { DisplayPopover, openDisplayPopover } from './display-popover';
+import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './display-popover';
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
@@ -236,7 +236,7 @@ export class TrailSidebarView extends ItemView {
 			onSelectTrail: (path) => this.selectTrail(path),
 			onPickTrail: () => this.pickTrail(),
 			onNewTrail: () => this.newTrail(),
-			onToggleDisplay: (evt) => this.toggleDisplay(evt),
+			onToggleDisplay: () => this.toggleDisplay(),
 			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, evt),
 			onSetAllOpen: (open) => this.setAllOpen(active, open),
 			onToggleOutline: () => this.toggleOutline(),
@@ -305,12 +305,13 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	/** Opens or closes the Display popover. */
-	private toggleDisplay(evt: MouseEvent): void {
+	private toggleDisplay(): void {
 		if (this.display) {
 			this.display.close();
 			return;
 		}
-		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, displayRows(this.host), () => (this.display = null));
+		const button = () => this.contentEl.querySelector<HTMLElement>(`.${DISPLAY_TOGGLE_CLASS}`);
+		this.display = openDisplayPopover(button, displayRows(this.host), () => (this.display = null));
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
