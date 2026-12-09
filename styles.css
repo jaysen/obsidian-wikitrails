@@ -713,7 +713,8 @@
  * distance from the current step. The timeline sets --wt-distance on each
  * step row: 0 on the current step, 1 on its neighbours, and so on, counting
  * only steps that are drawn (headings, hidden context-notes and collapsed
- * sections don't count).
+ * sections don't count). If the current step is hidden, the drawn steps on
+ * either side of it are 0.5 away.
  *
  * Tweak the knobs below. Sizes are multiples of the Text size setting:
  * 1 is normal, 1.25 is a quarter larger.

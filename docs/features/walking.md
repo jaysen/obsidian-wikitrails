@@ -10,6 +10,8 @@ How the sidebar knows where you are. The pure parts are in `src/trail/walk.ts`; 
 | `step` | The current step, as a block index, or none before the walk starts |
 | `outline` | Show nodes only; the walk then steps through nodes only |
 | `nodeSize`, `nodeContextSize`, `contextSize` | Text size presets |
+| `style` | Timeline style: Rail or Cards |
+| `focus` | Focus: steps grow the closer they are to the current one. On by default |
 
 The walk state is saved with Obsidian's layout, so it survives a restart. Expanded blocks and collapsed sections are not saved; they reset when the active trail changes.
 
@@ -19,7 +21,7 @@ A step is a node or a context-note, in body order (`stepAfter`, `stepBefore`). H
 
 - **Onto a node:** its note opens.
 - **Onto a context-note:** the open note stays, as long as it's one end of the context-note's jump: the node before or the node after (`neighbours`). Otherwise the node before opens, which brings the walk back on the trail. In the intro there's no node before, so the first node opens; the same goes when the node before is a broken link (`nodeForContext`).
-- **The current step** is highlighted in the timeline and shown in full.
+- **The current step** is highlighted in the timeline and shown in full. With Focus on, it's the largest step. If it's hidden in a collapsed section, the steps on either side of it are the largest.
 
 ## Position is a step, not a note
 
