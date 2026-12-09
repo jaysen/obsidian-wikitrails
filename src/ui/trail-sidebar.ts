@@ -32,6 +32,7 @@ interface WalkState {
 	nodeContextSize: TextSize;
 	contextSize: TextSize;
 	style: TimelineStyle;
+	focus: boolean;
 }
 
 type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
@@ -45,7 +46,6 @@ const TEXT_SIZES: { size: TextSize; label: string }[] = [
 const STYLES: { style: TimelineStyle; label: string }[] = [
 	{ style: 'rail', label: 'Rail' },
 	{ style: 'cards', label: 'Cards' },
-	{ style: 'focus', label: 'Focus' },
 ];
 
 function timelineStyle(value: unknown): TimelineStyle {
@@ -61,7 +61,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail' };
+	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail', focus: true };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -132,7 +132,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		const s = (state ?? {}) as Partial<WalkState>;
+		const s = (state ?? {}) as Partial<Omit<WalkState, 'style'>> & { style?: unknown };
 		this.walk = {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			step: typeof s.step === 'number' ? s.step : null,
@@ -140,7 +140,9 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: textSize(s.nodeSize),
 			nodeContextSize: textSize(s.nodeContextSize),
 			contextSize: textSize(s.contextSize),
-			style: timelineStyle(s.style),
+			// Focus used to be a third style; it's now a switch, on unless turned off.
+			style: s.style === 'focus' ? 'rail' : timelineStyle(s.style),
+			focus: s.focus !== false,
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
@@ -253,6 +255,7 @@ export class TrailSidebarView extends ItemView {
 			nodeContextSize: this.walk.nodeContextSize,
 			contextSize: this.walk.contextSize,
 			style: this.walk.style,
+			focus: this.walk.focus,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
@@ -420,7 +423,7 @@ export class TrailSidebarView extends ItemView {
 		editor.focus();
 	}
 
-	/** Opens or closes the display popover: the timeline style, then a size each for nodes, node-context and context-notes. */
+	/** Opens or closes the display popover: the timeline style and focus, then a size each for nodes, node-context and context-notes. */
 	private toggleDisplay(evt: MouseEvent): void {
 		if (this.display) {
 			this.display.close();
@@ -446,6 +449,18 @@ export class TrailSidebarView extends ItemView {
 				current: this.walk.style,
 				onChange: (style) => {
 					this.walk.style = timelineStyle(style);
+					apply();
+				},
+			},
+			{
+				label: 'Focus',
+				options: [
+					{ value: 'off', label: 'Off' },
+					{ value: 'on', label: 'On' },
+				],
+				current: this.walk.focus ? 'on' : 'off',
+				onChange: (value) => {
+					this.walk.focus = value === 'on';
 					apply();
 				},
 			},
