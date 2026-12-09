@@ -161,6 +161,9 @@
 	--wt-rail-x: calc(var(--wt-badge) / 2 + 9px);
 	--wt-rail-width: 2px;
 	--wt-gutter: calc(var(--wt-rail-x) * 2);
+	/* Extra growth when hovering a badge or dot */
+	--wt-badge-hover: 1.12;
+	--wt-dot-hover: 1.4;
 	/* Own stacking context, so badges and the rail never paint over the sticky header */
 	position: relative;
 	z-index: 0;
@@ -168,17 +171,21 @@
 }
 
 .wt-row {
+	/* Size multipliers for text, padding and markers. 1 here; focus scales them per row */
+	--wt-scale: 1;
+	--wt-pad-scale: 1;
+	--wt-marker-scale: 1;
 	position: relative;
 	padding: var(--wt-pad) var(--size-4-2) var(--wt-pad) var(--wt-gutter);
 	border-radius: var(--radius-s);
 }
 
 .wt-node {
-	--wt-pad: var(--wt-node-pad);
+	--wt-pad: calc(var(--wt-node-pad) * var(--wt-pad-scale));
 }
 
 .wt-context {
-	--wt-pad: var(--wt-context-pad);
+	--wt-pad: calc(var(--wt-context-pad) * var(--wt-pad-scale));
 }
 
 .wt-row:hover {
@@ -212,7 +219,7 @@
 /* Nodes stand out: a numbered badge and a bold label */
 .wt-num {
 	position: absolute;
-	top: var(--wt-pad);
+	top: calc(var(--wt-pad) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
 	left: calc(var(--wt-rail-x) - var(--wt-badge) / 2);
 	z-index: 1;
 	box-sizing: border-box;
@@ -232,21 +239,22 @@
 }
 
 .wt-node .wt-line {
-	line-height: var(--wt-node-line);
+	line-height: calc(var(--wt-node-line) * var(--wt-scale));
 }
 
 .wt-num {
 	cursor: pointer;
+	transform: scale(var(--wt-marker-scale));
 	transition: border-color 100ms ease-in-out, transform 100ms ease-in-out;
 }
 
 .wt-num:hover {
 	border-color: var(--interactive-accent);
-	transform: scale(1.12);
+	transform: scale(calc(var(--wt-marker-scale) * var(--wt-badge-hover)));
 }
 
 .wt-node .wt-node-label {
-	font-size: var(--wt-node-font);
+	font-size: calc(var(--wt-node-font) * var(--wt-scale));
 	font-weight: var(--font-semibold);
 	color: var(--text-normal);
 	text-decoration: none;
@@ -282,13 +290,13 @@
 .wt-node .wt-body {
 	margin-top: var(--size-2-1);
 	color: var(--text-muted);
-	font-size: var(--wt-node-context-font);
+	font-size: calc(var(--wt-node-context-font) * var(--wt-scale));
 }
 
 /* Context-notes: a small dot on the rail, lighter text */
 .wt-dot {
 	position: absolute;
-	top: calc(var(--wt-pad) + (var(--wt-context-line) - var(--wt-dot)) / 2);
+	top: calc(var(--wt-pad) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
 	left: calc(var(--wt-rail-x) - var(--wt-dot) / 2);
 	z-index: 1;
 	box-sizing: border-box;
@@ -299,6 +307,7 @@
 	background: var(--background-primary);
 	font-size: 0;
 	cursor: pointer;
+	transform: scale(var(--wt-marker-scale));
 	transition: border-color 100ms ease-in-out, transform 100ms ease-in-out;
 }
 
@@ -311,16 +320,16 @@
 
 .wt-dot:hover {
 	border-color: var(--interactive-accent);
-	transform: scale(1.4);
+	transform: scale(calc(var(--wt-marker-scale) * var(--wt-dot-hover)));
 }
 
 .wt-context {
 	color: var(--text-muted);
-	font-size: var(--wt-context-font);
+	font-size: calc(var(--wt-context-font) * var(--wt-scale));
 }
 
 .wt-context .wt-line {
-	line-height: var(--wt-context-line);
+	line-height: calc(var(--wt-context-line) * var(--wt-scale));
 }
 
 .wt-head {
@@ -714,8 +723,8 @@
  *
  *   scale = max(min, current - falloff × distance)
  *
- * With the defaults: current 1.25, then 1.12, 0.99, 0.86, and 0.8 from four
- * steps away.
+ * With the defaults: current 1.33, then 1.23, 1.13, 1.03, 0.93, and 0.85
+ * from five steps away.
  */
 .wt-timeline.wt-style-focus {
 	/* Size of the current step */
@@ -730,71 +739,17 @@
 	 */
 	--wt-focus-pad-follow: 1;
 	--wt-focus-marker-follow: 1;
-	/* Extra growth when hovering a badge or dot, on top of its focus size */
-	--wt-focus-badge-hover: 1.12;
-	--wt-focus-dot-hover: 1.4;
 }
 
-/* The formula. No need to edit below here: tweak the knobs above */
-.wt-style-focus.has-current .wt-row {
-	--wt-scale: max(var(--wt-focus-min), var(--wt-focus-current) - var(--wt-focus-falloff) * var(--wt-distance, 0));
-}
-
-/* Before the walk starts there's no current step, so nothing is scaled */
+/* The formula. No need to edit below here: tweak the knobs above. The base rules multiply by these scales */
 .wt-style-focus .wt-row {
-	--wt-scale: 1;
 	--wt-pad-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-pad-follow));
 	--wt-marker-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-marker-follow));
 }
 
-/* Padding above and below each row */
-.wt-style-focus .wt-node {
-	--wt-pad: calc(var(--wt-node-pad) * var(--wt-pad-scale));
-}
-
-.wt-style-focus .wt-context {
-	--wt-pad: calc(var(--wt-context-pad) * var(--wt-pad-scale));
-}
-
-/* Text: node labels, node-context, context-notes */
-.wt-style-focus .wt-node .wt-node-label {
-	font-size: calc(var(--wt-node-font) * var(--wt-scale));
-}
-
-.wt-style-focus .wt-node .wt-body {
-	font-size: calc(var(--wt-node-context-font) * var(--wt-scale));
-}
-
-.wt-style-focus .wt-context {
-	font-size: calc(var(--wt-context-font) * var(--wt-scale));
-}
-
-/* Line heights grow with the text, so markers stay centred on the first line */
-.wt-style-focus .wt-node .wt-line {
-	line-height: calc(var(--wt-node-line) * var(--wt-scale));
-}
-
-.wt-style-focus .wt-context .wt-line {
-	line-height: calc(var(--wt-context-line) * var(--wt-scale));
-}
-
-/* Markers grow with their row and stay centred on the rail and on the first line */
-.wt-style-focus .wt-num {
-	top: calc(var(--wt-pad) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
-	transform: scale(var(--wt-marker-scale));
-}
-
-.wt-style-focus .wt-num:hover {
-	transform: scale(calc(var(--wt-marker-scale) * var(--wt-focus-badge-hover)));
-}
-
-.wt-style-focus .wt-dot {
-	top: calc(var(--wt-pad) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
-	transform: scale(var(--wt-marker-scale));
-}
-
-.wt-style-focus .wt-dot:hover {
-	transform: scale(calc(var(--wt-marker-scale) * var(--wt-focus-dot-hover)));
+/* Before the walk starts there's no current step, so --wt-scale stays 1 */
+.wt-style-focus.has-current .wt-row {
+	--wt-scale: max(var(--wt-focus-min), var(--wt-focus-current) - var(--wt-focus-falloff) * var(--wt-distance, 0));
 }
 
 /* Display popover: style and text sizes, one segmented control per row */
