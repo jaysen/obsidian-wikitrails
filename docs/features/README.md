@@ -11,12 +11,16 @@ Dec 8, 2026 · What's built, and how it behaves. Decisions are in [design.md](..
 
 ## Commands
 
+Registered in `src/commands/index.ts`; `main.ts` only registers the view and calls it.
+
 | Command | ID | Notes |
 |---|---|---|
 | **Open trail sidebar** | `open-trail-sidebar` | Also on the ribbon (route icon) |
+| **Open trail** | `open-trail` | Fuzzy search over every trail; the one chosen becomes the active trail |
+| **Create new trail** | `new-trail` | A trail note with front matter and a fresh ID, made active and opened for editing |
 | **Go to next step** | `next-step` | Next node or context-note. Available while the sidebar is open; bind a hotkey |
 | **Go to previous step** | `previous-step` | Same |
 
 ## Not built yet
 
-From the v0 scope in [design.md](../design.md): the **Add node** and **New trail** commands.
+From the v0 scope in [design.md](../design.md): the **Add node** command.
