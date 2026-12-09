@@ -1,4 +1,4 @@
-import { Component, debounce, ItemView, Keymap, MarkdownView, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { Component, debounce, ItemView, Keymap, MarkdownView, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { newTrail } from '../commands/new-trail';
 import type { NodeBlock, Span } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
@@ -10,10 +10,10 @@ import {
 	positionForNote,
 	stepAfter,
 	stepBefore,
-	stepCounter,
 } from '../trail/walk';
 import { renderCrossroads } from './crossroads';
-import { DISPLAY_TOGGLE_CLASS, DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
+import { renderSidebarHeader } from './sidebar-header';
+import { DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline, TextSize, TimelineStyle } from './timeline';
 import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
@@ -243,7 +243,23 @@ export class TrailSidebarView extends ItemView {
 			return;
 		}
 
-		this.renderHeader(el, active);
+		renderSidebarHeader(el, {
+			active,
+			choices: this.choices,
+			step: this.walk.step,
+			outline: this.walk.outline,
+			offTrail: this.offTrail,
+			canWalk: (delta) => this.neighbourStep(delta) !== null,
+			onWalk: (delta) => this.walkBy(delta),
+			onGoToStep: (step) => void this.goToStep(active, step),
+			onSelectTrail: (path) => this.selectTrail(path),
+			onPickTrail: () => this.pickTrail(),
+			onNewTrail: () => this.newTrail(),
+			onToggleDisplay: (evt) => this.toggleDisplay(evt),
+			onOpenTrailNote: (evt) => void this.openTrailNote(active, evt),
+			onSetAllOpen: (open) => this.setAllOpen(active, open),
+			onToggleOutline: () => this.toggleOutline(),
+		});
 		const body = el.createDiv({ cls: 'wt-scroll' });
 		const current = renderTimeline(body, {
 			app: this.app,
@@ -278,73 +294,6 @@ export class TrailSidebarView extends ItemView {
 		else body.scrollTop = scrollTop;
 	}
 
-	private renderHeader(el: HTMLElement, active: LoadedTrail): void {
-		const { trail } = active;
-		const { step } = this.walk;
-		const header = el.createDiv({ cls: 'wt-header' });
-
-		const top = header.createDiv({ cls: 'wt-header-top' });
-		const select = top.createEl('select', { cls: 'dropdown wt-trail-picker' });
-		for (const choice of this.choices) {
-			const option = select.createEl('option', { text: choice.trail.name, value: choice.trail.path });
-			option.selected = choice === active;
-		}
-		select.addEventListener('change', () => this.selectTrail(select.value));
-
-		top.createSpan({
-			cls: 'wt-count',
-			text: stepCounter(trail, step),
-		});
-		this.iconButton(top, 'search', 'Open trail', () => this.pickTrail());
-		this.iconButton(top, 'plus', 'New trail', () => this.newTrail());
-		this.iconButton(top, 'a-large-small', 'Display', (evt) => this.toggleDisplay(evt)).addClass(DISPLAY_TOGGLE_CLASS);
-
-		// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
-		const nav = header.createDiv({ cls: 'wt-walk' });
-		const steps = nav.createDiv({ cls: 'wt-walk-steps' });
-		this.walkButton(steps, 'wt-prev', 'Previous', -1);
-		this.walkButton(steps, 'wt-next', 'Next', 1);
-		nav.createDiv({ cls: 'wt-walk-divider' });
-		this.iconButton(nav, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
-		const start = stepAfter(trail, null, this.walk.outline);
-		const home = this.iconButton(nav, 'home', 'Go to the start', () => {
-			if (start !== null) void this.goToStep(active, start);
-		});
-		home.disabled = start === null || start === step;
-		this.iconButton(nav, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
-		this.iconButton(nav, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
-		const outline = this.iconButton(nav, 'list', this.walk.outline ? 'Show context-notes' : 'Show nodes only', () => {
-			this.walk.outline = !this.walk.outline;
-			this.app.workspace.requestSaveLayout();
-			// Refresh, not just render: a context-note step that's now hidden moves to its node.
-			void this.refresh(false);
-		});
-		outline.addClass('wt-outline-toggle');
-		outline.toggleClass('is-active', this.walk.outline);
-
-		const left = step === null ? null : neighbours(trail, step).before;
-		if (this.offTrail && step !== null && left) {
-			const off = header.createDiv({ cls: 'wt-off-trail' });
-			off.createSpan({ text: 'Off trail · ' });
-			off.createEl('a', { text: `back to ${left.index + 1} ${left.target.label}` }).addEventListener(
-				'click',
-				() => void this.goToStep(active, step),
-			);
-		}
-	}
-
-	/** A walk button: the arrow sits on the side it walks towards. */
-	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
-		// The label hides when the toolbar is narrow (styles.css), so the button keeps its name for screen readers.
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, attr: { 'aria-label': text } });
-		const arrow = () => setIcon(button.createSpan({ cls: 'wt-walk-icon' }), delta < 0 ? 'arrow-left' : 'arrow-right');
-		if (delta < 0) arrow();
-		button.createSpan({ cls: 'wt-walk-label', text });
-		if (delta > 0) arrow();
-		button.disabled = this.neighbourStep(delta) === null;
-		button.addEventListener('click', () => this.walkBy(delta));
-	}
-
 	private selectTrail(path: string, step?: number): void {
 		const chosen = this.choices.find((t) => t.trail.path === path) ?? this.others.find((t) => t.trail.path === path);
 		const note = this.app.workspace.getActiveFile();
@@ -358,16 +307,16 @@ export class TrailSidebarView extends ItemView {
 		void this.refresh(true);
 	}
 
+	private toggleOutline(): void {
+		this.walk.outline = !this.walk.outline;
+		this.app.workspace.requestSaveLayout();
+		// Refresh, not just render: a context-note step that's now hidden moves to its node.
+		void this.refresh(false);
+	}
+
 	private toggle(set: Set<number>, line: number): void {
 		if (!set.delete(line)) set.add(line);
 		this.render(false);
-	}
-
-	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): HTMLButtonElement {
-		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
-		setIcon(button, icon);
-		button.addEventListener('click', onClick);
-		return button;
 	}
 
 	/**
