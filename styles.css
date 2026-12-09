@@ -709,10 +709,11 @@
 }
 
 /*
- * Focus: a switch on top of either style. Each step is sized by its distance
- * from the current step. The timeline sets --wt-distance on each step row: 0 on the current
- * step, 1 on its neighbours, and so on, counting only steps that are drawn
- * (headings, hidden context-notes and collapsed sections don't count).
+ * Focus: a switch on top of either style. Each step is sized by its
+ * distance from the current step. The timeline sets --wt-distance on each
+ * step row: 0 on the current step, 1 on its neighbours, and so on, counting
+ * only steps that are drawn (headings, hidden context-notes and collapsed
+ * sections don't count).
  *
  * Tweak the knobs below. Sizes are multiples of the Text size setting:
  * 1 is normal, 1.25 is a quarter larger.
@@ -727,7 +728,7 @@
 	--wt-focus-current: 1.33;
 	/* How much smaller each step away gets. Bigger = sharper focus, 0 = no change */
 	--wt-focus-falloff: 0.10;
-	/* Smallest size, however far away. 1 stops far steps shrinking below normal */
+	/* Smallest size, however far away. 1 stops far steps shrinking below normal. Keep it below the current size */
 	--wt-focus-min: 0.85;
 	/*
 	 * How much padding and markers (badges, dots) follow the text: 1 = fully,
@@ -749,7 +750,7 @@
 	--wt-scale: max(var(--wt-focus-min), var(--wt-focus-current) - var(--wt-focus-falloff) * var(--wt-distance, 0));
 }
 
-/* Display popover: style and text sizes, one segmented control per row */
+/* Display popover: style, focus and text sizes, one segmented control per row */
 .wt-display-popover {
 	position: fixed;
 	z-index: var(--layer-menu);
