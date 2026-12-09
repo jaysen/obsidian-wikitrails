@@ -1,7 +1,7 @@
-import { Component, debounce, ItemView, Keymap, MarkdownView, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { newTrail } from '../commands/new-trail';
 import type { SettingsHost } from '../settings';
-import type { NodeBlock, Span } from '../trail/types';
+import type { NodeBlock } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import {
 	blockOfNode,
@@ -18,6 +18,7 @@ import { DisplayPopover, openDisplayPopover } from './display-popover';
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
+import { editSpan, openTrailNote } from './trail-note';
 import type { TrailIndex, TrailIndexChange } from './trail-index';
 import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
@@ -231,7 +232,7 @@ export class TrailSidebarView extends ItemView {
 			onPickTrail: () => this.pickTrail(),
 			onNewTrail: () => this.newTrail(),
 			onToggleDisplay: (evt) => this.toggleDisplay(evt),
-			onOpenTrailNote: (evt) => void this.openTrailNote(active, evt),
+			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, evt),
 			onSetAllOpen: (open) => this.setAllOpen(active, open),
 			onToggleOutline: () => this.toggleOutline(),
 		});
@@ -249,7 +250,7 @@ export class TrailSidebarView extends ItemView {
 			onStep: (i) => void this.goToStep(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
-			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
+			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, evt),
 		});
 		const note = this.app.workspace.getActiveFile();
 		if (note) {
@@ -288,35 +289,6 @@ export class TrailSidebarView extends ItemView {
 	private toggle(set: Set<number>, line: number): void {
 		if (!set.delete(line)) set.add(line);
 		this.render(false);
-	}
-
-	/**
-	 * Opens the trail note in edit mode, in the tab that already shows it if there is one.
-	 * Mod-click opens a new tab. The walk position is kept: the trail note never counts as off trail.
-	 */
-	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<MarkdownView | null> {
-		const file = this.app.vault.getFileByPath(loaded.trail.path);
-		if (!file) return null;
-		const { workspace } = this.app;
-		const existing = workspace
-			.getLeavesOfType('markdown')
-			.find((leaf) => leaf.view instanceof MarkdownView && leaf.view.file?.path === file.path);
-		const leaf = Keymap.isModEvent(evt) || !existing ? workspace.getLeaf(Keymap.isModEvent(evt)) : existing;
-		await leaf.openFile(file, { active: true, state: { mode: 'source' } });
-		await workspace.revealLeaf(leaf);
-		return leaf.view instanceof MarkdownView ? leaf.view : null;
-	}
-
-	/** Opens the trail note with `span` selected and scrolled to the middle, ready to edit. */
-	private async editSpan(loaded: LoadedTrail, span: Span, evt: MouseEvent): Promise<void> {
-		const view = await this.openTrailNote(loaded, evt);
-		if (!view) return;
-		const { editor } = view;
-		const from = editor.offsetToPos(span.start);
-		const to = editor.offsetToPos(span.end);
-		editor.setSelection(from, to);
-		editor.scrollIntoView({ from, to }, true);
-		editor.focus();
 	}
 
 	/** Opens or closes the Display popover. */
