@@ -139,6 +139,7 @@ function renderNode(list: HTMLElement, block: NodeBlock, isCurrent: boolean, opt
 			opts.onOpenNode(block.index);
 		});
 	}
+	walkOnClick(row, () => opts.onOpenNode(block.index));
 
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
@@ -174,11 +175,7 @@ function renderContext(
 	const head = headMarkdown(text, block);
 	const children = childrenMarkdown(text, block);
 	const expanded = isCurrent || opts.expanded.has(block.span.line);
-	// Clicking the text walks here; links inside it open their note instead.
-	row.addEventListener('click', (evt) => {
-		if ((evt.target as HTMLElement).closest('a')) return;
-		opts.onStep(blockIndex);
-	});
+	walkOnClick(row, () => opts.onStep(blockIndex));
 
 	const headEl = line.createDiv({ cls: 'wt-head' });
 	headEl.toggleClass('is-clamped', !expanded);
@@ -188,6 +185,19 @@ function renderContext(
 	if (canExpand && !isCurrent) addToggle(line, expanded, () => opts.onToggle(block.span.line));
 	if (expanded && children !== null) renderMarkdown(row.createDiv({ cls: 'wt-children' }), children, opts);
 	return row;
+}
+
+/**
+ * Clicking anywhere in a step's row walks to it, the same for nodes and context-notes.
+ * Links inside open their own note instead, and a click that ends a text selection does nothing,
+ * so text can be copied without moving the walk.
+ */
+function walkOnClick(row: HTMLElement, walk: () => void): void {
+	row.addEventListener('click', (evt) => {
+		if ((evt.target as HTMLElement).closest('a')) return;
+		if (!(activeWindow.getSelection()?.isCollapsed ?? true)) return;
+		walk();
+	});
 }
 
 function addToggle(line: HTMLElement, expanded: boolean, onToggle: () => void): void {
