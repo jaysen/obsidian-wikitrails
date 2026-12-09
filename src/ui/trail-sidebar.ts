@@ -88,7 +88,9 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		// Drop a refresh that's due, and one already running, so neither draws into a closed view.
 		this.requestRefresh.cancel();
+		this.refreshToken++;
 		this.display?.close();
 		this.renderScope?.unload();
 	}
