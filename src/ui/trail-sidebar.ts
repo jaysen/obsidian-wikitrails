@@ -7,12 +7,12 @@ import {
 	clampStep,
 	neighbours,
 	nodeForContext,
-	nodesTargeting,
 	positionForNote,
 	stepAfter,
 	stepBefore,
 	stepCounter,
 } from '../trail/walk';
+import { renderCrossroads } from './crossroads';
 import { DISPLAY_TOGGLE_CLASS, DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline, TextSize, TimelineStyle } from './timeline';
@@ -264,7 +264,15 @@ export class TrailSidebarView extends ItemView {
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
 			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
 		});
-		this.renderCrossroads(body);
+		const note = this.app.workspace.getActiveFile();
+		if (note) {
+			renderCrossroads(body, {
+				notePath: note.path,
+				others: this.others,
+				onSelectTrail: (path, step) => this.selectTrail(path, step),
+				onOpenNode: (loaded, index) => void this.openNode(loaded, index),
+			});
+		}
 
 		if (scrollToCurrent && current) current.scrollIntoView({ block: 'nearest' });
 		else body.scrollTop = scrollTop;
@@ -335,38 +343,6 @@ export class TrailSidebarView extends ItemView {
 		if (delta > 0) arrow();
 		button.disabled = this.neighbourStep(delta) === null;
 		button.addEventListener('click', () => this.walkBy(delta));
-	}
-
-	/** One line per other trail through the open note: `name ◀ previous · next ▶`. These walk node to node. */
-	private renderCrossroads(el: HTMLElement): void {
-		const note = this.app.workspace.getActiveFile();
-		if (!note || this.others.length === 0) return;
-		const section = el.createDiv({ cls: 'wt-crossroads' });
-		section.createDiv({ cls: 'wt-crossroads-title', text: 'Other trails through this note' });
-
-		for (const other of this.others) {
-			const position = nodesTargeting(other.trail, note.path)[0] ?? 0;
-			const row = section.createDiv({ cls: 'wt-crossroad' });
-			row.createEl('a', { cls: 'wt-crossroad-name', text: other.trail.name }).addEventListener('click', () =>
-				this.selectTrail(other.trail.path, blockOfNode(other.trail, position)),
-			);
-			const nav = row.createSpan({ cls: 'wt-crossroad-nav' });
-			this.crossroadLink(nav, other, position - 1, '◀ ');
-			nav.createSpan({ text: ' · ' });
-			this.crossroadLink(nav, other, position + 1, '', ' ▶');
-		}
-	}
-
-	private crossroadLink(nav: HTMLElement, trail: LoadedTrail, index: number, before: string, after = ''): void {
-		const node = trail.trail.nodes[index];
-		if (!node) {
-			nav.createSpan({ cls: 'wt-muted', text: `${before}—${after}` });
-			return;
-		}
-		nav.createEl('a', { text: `${before}${node.target.label}${after}` }).addEventListener(
-			'click',
-			() => void this.openNode(trail, index),
-		);
 	}
 
 	private selectTrail(path: string, step?: number): void {
