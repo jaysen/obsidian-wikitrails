@@ -704,25 +704,58 @@
 
 /*
  * Focus: the rail, with each step sized by its distance from the current
- * step (--wt-distance, in steps, set by the timeline). The current step is
- * largest; sizes fall off with each step away, down to a floor.
+ * step. The timeline sets --wt-distance on each step row: 0 on the current
+ * step, 1 on its neighbours, and so on, counting only steps that are drawn
+ * (headings, hidden context-notes and collapsed sections don't count).
+ *
+ * Tweak the knobs below. Sizes are multiples of the Text size setting:
+ * 1 is normal, 1.25 is a quarter larger.
+ *
+ *   scale = max(min, current - falloff × distance)
+ *
+ * With the defaults: current 1.25, then 1.12, 0.99, 0.86, and 0.8 from four
+ * steps away.
  */
-.wt-style-focus.has-current .wt-row {
-	--wt-scale: max(0.8, 1.25 - 0.13 * var(--wt-distance, 0));
+.wt-timeline.wt-style-focus {
+	/* Size of the current step */
+	--wt-focus-current: 1.45;
+	/* How much smaller each step away gets. Bigger = sharper focus, 0 = no change */
+	--wt-focus-falloff: 0.25;
+	/* Smallest size, however far away. 1 stops far steps shrinking below normal */
+	--wt-focus-min: 0.9;
+	/*
+	 * How much padding and markers (badges, dots) follow the text: 1 = fully,
+	 * 0 = they keep their normal size and only the text changes.
+	 */
+	--wt-focus-pad-follow: 1;
+	--wt-focus-marker-follow: 1;
+	/* Extra growth when hovering a badge or dot, on top of its focus size */
+	--wt-focus-badge-hover: 1.12;
+	--wt-focus-dot-hover: 1.4;
 }
 
+/* The formula. No need to edit below here: tweak the knobs above */
+.wt-style-focus.has-current .wt-row {
+	--wt-scale: max(var(--wt-focus-min), var(--wt-focus-current) - var(--wt-focus-falloff) * var(--wt-distance, 0));
+}
+
+/* Before the walk starts there's no current step, so nothing is scaled */
 .wt-style-focus .wt-row {
 	--wt-scale: 1;
+	--wt-pad-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-pad-follow));
+	--wt-marker-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-marker-follow));
 }
 
+/* Padding above and below each row */
 .wt-style-focus .wt-node {
-	--wt-pad: calc(var(--wt-node-pad) * var(--wt-scale));
+	--wt-pad: calc(var(--wt-node-pad) * var(--wt-pad-scale));
 }
 
 .wt-style-focus .wt-context {
-	--wt-pad: calc(var(--wt-context-pad) * var(--wt-scale));
+	--wt-pad: calc(var(--wt-context-pad) * var(--wt-pad-scale));
 }
 
+/* Text: node labels, node-context, context-notes */
 .wt-style-focus .wt-node .wt-node-label {
 	font-size: calc(var(--wt-node-font) * var(--wt-scale));
 }
@@ -735,6 +768,7 @@
 	font-size: calc(var(--wt-context-font) * var(--wt-scale));
 }
 
+/* Line heights grow with the text, so markers stay centred on the first line */
 .wt-style-focus .wt-node .wt-line {
 	line-height: calc(var(--wt-node-line) * var(--wt-scale));
 }
@@ -746,20 +780,20 @@
 /* Markers grow with their row and stay centred on the rail and on the first line */
 .wt-style-focus .wt-num {
 	top: calc(var(--wt-pad) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
-	transform: scale(var(--wt-scale));
+	transform: scale(var(--wt-marker-scale));
 }
 
 .wt-style-focus .wt-num:hover {
-	transform: scale(calc(var(--wt-scale) * 1.12));
+	transform: scale(calc(var(--wt-marker-scale) * var(--wt-focus-badge-hover)));
 }
 
 .wt-style-focus .wt-dot {
 	top: calc(var(--wt-pad) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
-	transform: scale(var(--wt-scale));
+	transform: scale(var(--wt-marker-scale));
 }
 
 .wt-style-focus .wt-dot:hover {
-	transform: scale(calc(var(--wt-scale) * 1.4));
+	transform: scale(calc(var(--wt-marker-scale) * var(--wt-focus-dot-hover)));
 }
 
 /* Display popover: style and text sizes, one segmented control per row */
