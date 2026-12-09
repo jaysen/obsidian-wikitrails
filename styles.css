@@ -365,6 +365,8 @@
 
 /* The current step is highlighted in place: accent rail, tinted row, full-contrast text */
 .wt-row.is-current {
+	/* Room kept above and below the current step when the walk scrolls to it, so its neighbours show */
+	scroll-margin-block: 6em;
 	border-radius: 0;
 	background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
 }

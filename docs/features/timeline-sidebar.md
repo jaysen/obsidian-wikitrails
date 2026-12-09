@@ -44,7 +44,7 @@ The trail body in order, on a vertical rail.
 - **`>`** on a block shows its nested bullets, or the rest of a long line. Context-notes get it when they have nested bullets or are longer than 60 characters.
 - **Headings** are shown at their heading size, with the rail running through. The collapse chevron sits on the rail. A collapsed heading shows how many nodes it hides.
 - **Links inside context** open like links in a note, and show a page preview on hover. Nodes show a preview too.
-- **Scrolling** follows the walk: each move scrolls the current step into view. Re-renders after edits keep the scroll position.
+- **Scrolling** follows the walk: each move scrolls the current step into view, with room around it (`scroll-margin-block` on `.wt-row.is-current` in `styles.css`) so its neighbours show. It places the step again once the rows' Markdown has rendered, since that grows them. Re-renders after edits keep the scroll position.
 
 ## Other trails through this note
 

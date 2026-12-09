@@ -34,11 +34,22 @@ export interface TimelineOptions {
 	onEditSpan: (span: Span, evt: MouseEvent) => void;
 }
 
+export interface RenderedTimeline {
+	/** The current step's row, to scroll to, or null if it isn't drawn. */
+	current: HTMLElement | null;
+	/** Settles once every block's Markdown has rendered, when the rows have their full height. */
+	rendered: Promise<void>;
+}
+
+/** The options, plus the Markdown renders still running. */
+type RenderOptions = TimelineOptions & { pending: Promise<void>[] };
+
 /**
  * Renders the trail body in order: nodes, context-notes and section dividers,
- * with the current step highlighted in place. Returns the current step's row, to scroll to.
+ * with the current step highlighted in place.
  */
-export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTMLElement | null {
+export function renderTimeline(parent: HTMLElement, timelineOptions: TimelineOptions): RenderedTimeline {
+	const opts: RenderOptions = { ...timelineOptions, pending: [] };
 	const { trail } = opts.loaded;
 	const { display } = opts;
 	const list = parent.createDiv({
@@ -87,7 +98,7 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 	distances?.forEach((distance, i) => stepRows[i]?.setCssProps({ '--wt-distance': String(distance) }));
 
 	if (trail.blocks.length === 0) list.createDiv({ cls: 'wt-empty', text: 'This trail is empty.' });
-	return currentRow;
+	return { current: currentRow, rendered: Promise.allSettled(opts.pending).then(() => undefined) };
 }
 
 /** A thin divider that collapses its section; collapsed, it says how many nodes it hides. */
@@ -117,7 +128,7 @@ function renderHeading(list: HTMLElement, block: HeadingBlock, index: number, op
 	return divider;
 }
 
-function renderNode(list: HTMLElement, block: NodeBlock, isCurrent: boolean, opts: TimelineOptions): HTMLElement {
+function renderNode(list: HTMLElement, block: NodeBlock, isCurrent: boolean, opts: RenderOptions): HTMLElement {
 	const { text, trail } = opts.loaded;
 	const row = list.createDiv({ cls: 'wt-row wt-node' });
 	row.toggleClass('is-unresolved', block.target.resolvedPath === null);
@@ -161,7 +172,7 @@ function renderContext(
 	block: ContextBlock,
 	blockIndex: number,
 	isCurrent: boolean,
-	opts: TimelineOptions,
+	opts: RenderOptions,
 ): HTMLElement {
 	const { text } = opts.loaded;
 	const row = list.createDiv({ cls: 'wt-row wt-context' });
@@ -212,7 +223,7 @@ function addToggle(line: HTMLElement, expanded: boolean, onToggle: () => void): 
 	});
 }
 
-function renderMarkdown(el: HTMLElement, markdown: string, opts: TimelineOptions): void {
-	void MarkdownRenderer.render(opts.app, markdown, el, opts.loaded.trail.path, opts.component);
+function renderMarkdown(el: HTMLElement, markdown: string, opts: RenderOptions): void {
+	opts.pending.push(MarkdownRenderer.render(opts.app, markdown, el, opts.loaded.trail.path, opts.component));
 }
 
