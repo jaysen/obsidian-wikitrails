@@ -237,7 +237,7 @@ export class TrailSidebarView extends ItemView {
 			onToggleOutline: () => this.toggleOutline(),
 		});
 		const body = el.createDiv({ cls: 'wt-scroll' });
-		const current = renderTimeline(body, {
+		const { current, rendered } = renderTimeline(body, {
 			app: this.app,
 			component: this.renderScope,
 			loaded: active,
@@ -262,8 +262,16 @@ export class TrailSidebarView extends ItemView {
 			});
 		}
 
-		if (scrollToCurrent && current) current.scrollIntoView({ block: 'nearest' });
-		else body.scrollTop = scrollTop;
+		// Keep the reader's place, then bring the current step into view (with its scroll-margin).
+		// Markdown renders after this, growing the rows, so place it again once that's done.
+		body.scrollTop = scrollTop;
+		const place = () => {
+			if (scrollToCurrent && current) current.scrollIntoView({ block: 'nearest' });
+			// Restoring before the rows had their full height may have cut the scroll short.
+			else if (body.scrollTop < scrollTop) body.scrollTop = scrollTop;
+		};
+		place();
+		void rendered.then(place);
 	}
 
 	private selectTrail(path: string, step?: number): void {
