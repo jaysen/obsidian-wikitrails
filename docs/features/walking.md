@@ -1,6 +1,6 @@
 # Walking a trail
 
-How the sidebar knows where you are. The pure parts are in `src/trail/walk.ts`; the state lives in the sidebar view (`src/ui/trail-sidebar.ts`).
+How the sidebar knows where you are. The rules are pure and unit-tested: steps and positions in `src/trail/walk.ts`, and where the walk is after a note opens or a trail changes in `src/trail/walk-position.ts` (`resolveWalk`). The sidebar view (`src/ui/trail-sidebar.ts`) loads the trails, keeps the state and draws.
 
 ## Walk state
 
@@ -24,7 +24,7 @@ A step is a node or a context-note, in body order (`stepAfter`, `stepBefore`). H
 
 ## Position is a step, not a note
 
-A note can appear on a trail more than once, so the position is a block index. When a note opens, the walk stays put if the note is either end of the current step (on a node, that's the node itself). Otherwise it tries the node after, then the node before, then the note's first appearance (`positionForNote`).
+A note can appear on a trail more than once, so the position is a block index. When a file opens (a note, or a PDF, image or other file a node links to), the walk stays put if the note is either end of the current step (on a node, that's the node itself). Otherwise it tries the node after, then the node before, then the note's first appearance (`positionForNote`).
 
 After an edit, or toggling **Show nodes only**, a stored step that no longer points at a step moves to the nearest step before it, or the first after (`clampStep`). Editing above the current step can shift it by a block.
 
