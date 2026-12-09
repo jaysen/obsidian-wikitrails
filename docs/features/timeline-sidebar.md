@@ -14,7 +14,7 @@ Top row:
 |---|---|
 | Trail dropdown | Picks the active trail from the active trail, the open note (if it's a trail) and the trails through the open note |
 | `3/7` | Current node and node count. On a context-note it shows the jump: `3→4/7`, `→1/7` in the intro, `7→/7` in the outro. `–/7` before the walk starts |
-| Aa | **Text size**: the timeline style (Rail, Cards or Focus), then Small, Medium or Large for nodes, node-context and context-notes. Each size is the same in every group (13, 15 or 18px) |
+| Aa | **Display**: the timeline style (Rail or Cards), Focus on or off (steps grow the closer they are to the current one), then Small, Medium or Large for nodes, node-context and context-notes. Each size is the same in every group (13, 15 or 18px) |
 
 Nav toolbar, below it:
 

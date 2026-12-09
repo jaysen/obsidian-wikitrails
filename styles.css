@@ -161,6 +161,10 @@
 	--wt-rail-x: calc(var(--wt-badge) / 2 + 9px);
 	--wt-rail-width: 2px;
 	--wt-gutter: calc(var(--wt-rail-x) * 2);
+	/* Space between a row's edge and its card: 0 unless the style draws cards */
+	--wt-card-inset: 0px;
+	/* The largest a badge or dot gets: 1 unless focus grows them */
+	--wt-marker-max: 1;
 	/* Extra growth when hovering a badge or dot */
 	--wt-badge-hover: 1.12;
 	--wt-dot-hover: 1.4;
@@ -219,7 +223,7 @@
 /* Nodes stand out: a numbered badge and a bold label */
 .wt-num {
 	position: absolute;
-	top: calc(var(--wt-pad) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
+	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-node-line) * var(--wt-scale) - var(--wt-badge)) / 2);
 	left: calc(var(--wt-rail-x) - var(--wt-badge) / 2);
 	z-index: 1;
 	box-sizing: border-box;
@@ -296,7 +300,7 @@
 /* Context-notes: a small dot on the rail, lighter text */
 .wt-dot {
 	position: absolute;
-	top: calc(var(--wt-pad) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
+	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-context-line) * var(--wt-scale) - var(--wt-dot)) / 2);
 	left: calc(var(--wt-rail-x) - var(--wt-dot) / 2);
 	z-index: 1;
 	box-sizing: border-box;
@@ -561,42 +565,42 @@
 }
 
 /* Selected: the whole row or card fills with the accent (both styles) */
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current {
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current {
 	border-color: var(--interactive-accent);
 	border-radius: var(--radius-l);
 	background: var(--interactive-accent);
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--interactive-accent) 35%, transparent);
 }
 
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current,
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-node-label,
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-body,
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current a,
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current .wt-toggle {
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-node-label,
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-body,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a,
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current .wt-toggle {
 	color: var(--text-on-accent);
 }
 
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-row.is-current a {
+:is(.wt-style-rail, .wt-style-cards) .wt-row.is-current a {
 	text-decoration: underline;
 }
 
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-node.is-current .wt-num {
+:is(.wt-style-rail, .wt-style-cards) .wt-node.is-current .wt-num {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 	color: var(--interactive-accent);
 }
 
-:is(.wt-style-rail, .wt-style-cards, .wt-style-focus) .wt-context.is-current .wt-dot {
+:is(.wt-style-rail, .wt-style-cards) .wt-context.is-current .wt-dot {
 	border-color: var(--text-on-accent);
 	background: var(--text-on-accent);
 }
 
 /* Rail: inside the filled row the rail shows as a faint on-accent line */
-:is(.wt-style-rail, .wt-style-focus) .wt-row.is-current {
+.wt-style-rail .wt-row.is-current {
 	border-radius: var(--radius-m);
 }
 
-:is(.wt-style-rail, .wt-style-focus) .wt-row.is-current::before {
+.wt-style-rail .wt-row.is-current::before {
 	background: color-mix(in srgb, var(--text-on-accent) 50%, transparent);
 }
 
@@ -608,7 +612,8 @@
 .wt-timeline.wt-style-cards {
 	--wt-tick: 4px;
 	--wt-card-inset: 4px;
-	--wt-card-x: calc(var(--wt-rail-x) + var(--wt-badge) / 2 + var(--wt-tick));
+	/* Clear of the badge at its largest, so a focused badge never covers its card */
+	--wt-card-x: calc(var(--wt-rail-x) + var(--wt-badge) * var(--wt-marker-max) / 2 + var(--wt-tick));
 	--wt-gutter: calc(var(--wt-card-x) + var(--size-4-3));
 }
 
@@ -641,21 +646,12 @@
 	transition: background-color 120ms ease-in-out, border-color 120ms ease-in-out;
 }
 
-/* Badges and dots sit at the card's padding, not the row's */
-.wt-style-cards .wt-num {
-	top: calc(var(--wt-pad) + var(--wt-card-inset));
-}
-
-.wt-style-cards .wt-dot {
-	top: calc(var(--wt-pad) + var(--wt-card-inset) + (var(--wt-context-line) - var(--wt-dot)) / 2);
-}
-
 /* The tick: from the edge of the badge or dot to the card, as thick as the rail */
 .wt-style-cards .wt-line::before {
 	content: '';
 	position: absolute;
 	top: calc(var(--wt-pad) + var(--wt-card-inset) + var(--wt-marker-line) / 2 - var(--wt-rail-width) / 2);
-	left: calc(var(--wt-rail-x) + var(--wt-marker) / 2);
+	left: calc(var(--wt-rail-x) + var(--wt-marker) * var(--wt-marker-scale) / 2);
 	right: calc(100% - var(--wt-card-x));
 	height: var(--wt-rail-width);
 	background: var(--text-faint);
@@ -663,12 +659,12 @@
 
 .wt-style-cards .wt-node {
 	--wt-marker: var(--wt-badge);
-	--wt-marker-line: var(--wt-badge);
+	--wt-marker-line: calc(var(--wt-node-line) * var(--wt-scale));
 }
 
 .wt-style-cards .wt-context {
 	--wt-marker: var(--wt-dot);
-	--wt-marker-line: var(--wt-context-line);
+	--wt-marker-line: calc(var(--wt-context-line) * var(--wt-scale));
 }
 
 /* Context-notes: quieter cards, no border, a faint tint unlike both the nodes' cards and the sidebar */
@@ -713,8 +709,8 @@
 }
 
 /*
- * Focus: the rail, with each step sized by its distance from the current
- * step. The timeline sets --wt-distance on each step row: 0 on the current
+ * Focus: a switch on top of either style. Each step is sized by its distance
+ * from the current step. The timeline sets --wt-distance on each step row: 0 on the current
  * step, 1 on its neighbours, and so on, counting only steps that are drawn
  * (headings, hidden context-notes and collapsed sections don't count).
  *
@@ -726,7 +722,7 @@
  * With the defaults: current 1.33, then 1.23, 1.13, 1.03, 0.93, and 0.85
  * from five steps away.
  */
-.wt-timeline.wt-style-focus {
+.wt-timeline.wt-focus {
 	/* Size of the current step */
 	--wt-focus-current: 1.33;
 	/* How much smaller each step away gets. Bigger = sharper focus, 0 = no change */
@@ -739,16 +735,17 @@
 	 */
 	--wt-focus-pad-follow: 1;
 	--wt-focus-marker-follow: 1;
+	--wt-marker-max: calc(1 + (var(--wt-focus-current) - 1) * var(--wt-focus-marker-follow));
 }
 
 /* The formula. No need to edit below here: tweak the knobs above. The base rules multiply by these scales */
-.wt-style-focus .wt-row {
+.wt-focus .wt-row {
 	--wt-pad-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-pad-follow));
 	--wt-marker-scale: calc(1 + (var(--wt-scale) - 1) * var(--wt-focus-marker-follow));
 }
 
 /* Before the walk starts there's no current step, so --wt-scale stays 1 */
-.wt-style-focus.has-current .wt-row {
+.wt-focus.has-current .wt-row {
 	--wt-scale: max(var(--wt-focus-min), var(--wt-focus-current) - var(--wt-focus-falloff) * var(--wt-distance, 0));
 }
 

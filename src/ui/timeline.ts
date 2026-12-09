@@ -5,11 +5,8 @@ import { nodesInSection, sectionEnd } from '../trail/sections';
 import type { LoadedTrail } from './vault-trails';
 
 export type TextSize = 'small' | 'medium' | 'large';
-/**
- * Rail: a line down the left with badges and dots. Cards: the rail, with each step in a card joined to its badge.
- * Focus: the rail, with steps larger the closer they are to the current one.
- */
-export type TimelineStyle = 'rail' | 'cards' | 'focus';
+/** Rail: a line down the left with badges and dots. Cards: the rail, with each step in a card joined to its badge. */
+export type TimelineStyle = 'rail' | 'cards';
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;
@@ -28,6 +25,8 @@ export interface TimelineOptions {
 	nodeContextSize: TextSize;
 	contextSize: TextSize;
 	style: TimelineStyle;
+	/** Focus, in either style: steps larger the closer they are to the current one. */
+	focus: boolean;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
 	/** Start lines of the headings whose sections the reader has collapsed. */
@@ -56,6 +55,7 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 			`wt-style-${opts.style}`,
 		],
 	});
+	list.toggleClass('wt-focus', opts.focus);
 	let currentRow: HTMLElement | null = null;
 	/** The step rows drawn, in order, to measure each one's distance from the current step. */
 	const stepRows: HTMLElement[] = [];
@@ -81,7 +81,7 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 		}
 	});
 
-	// Each step's distance from the current one, in drawn steps; the focus style sizes rows by it.
+	// Each step's distance from the current one, in drawn steps; focus sizes rows by it.
 	const at = currentRow ? stepRows.indexOf(currentRow) : -1;
 	list.toggleClass('has-current', at >= 0);
 	if (at >= 0) stepRows.forEach((row, i) => row.setCssProps({ '--wt-distance': String(Math.abs(i - at)) }));
