@@ -64,13 +64,13 @@ A note can be in many trails. A note does not contain data about its trails. To 
 
 ### Plugin functions
 
-The plugin has a sidebar. The sidebar shows one tab for each trail that goes through the open note. Each tab shows the nodes of its trail. Click a node to open its note.
+The plugin has a sidebar. It shows the active trail as a timeline: its nodes and context-notes in order, with the current step highlighted. Click a node to open its note. A dropdown picks the active trail from the trails that go through the open note; the other trails are listed below the timeline.
 
-The sidebar has a "Previous" button and a "Next" button. These buttons move you along the trail in the active tab.
+The "Previous" and "Next" buttons move you along the active trail, one step at a time. The "Go to next step" and "Go to previous step" commands do the same, so you can bind hotkeys to them.
 
-Use the "Add node" command to add the open note to the end of the active trail.
+To add a note to a trail, edit the trail note: the pencil button in the sidebar opens it.
 
-Use the "New trail" command to make a new trail note.
+Use the "Create new trail" command to make a new trail note.
 
 ## Install manually
 
