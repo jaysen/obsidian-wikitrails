@@ -61,7 +61,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail', focus: false };
+	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail', focus: true };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -140,9 +140,9 @@ export class TrailSidebarView extends ItemView {
 			nodeSize: textSize(s.nodeSize),
 			nodeContextSize: textSize(s.nodeContextSize),
 			contextSize: textSize(s.contextSize),
-			// Focus used to be a third style; it's now a switch on rail.
+			// Focus used to be a third style; it's now a switch, on unless turned off.
 			style: s.style === 'focus' ? 'rail' : timelineStyle(s.style),
-			focus: s.focus === true || s.style === 'focus',
+			focus: s.focus !== false,
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
