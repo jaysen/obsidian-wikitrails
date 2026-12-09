@@ -124,6 +124,11 @@ export class TrailSidebarView extends ItemView {
 		this.render(false);
 	}
 
+	/** Whether there's a step to walk to, forward or back. */
+	canWalk(delta: 1 | -1): boolean {
+		return this.neighbourStep(delta) !== null;
+	}
+
 	/** Walks one step forward or back. Returns false when there's nowhere to go. */
 	walkBy(delta: 1 | -1): boolean {
 		const target = this.neighbourStep(delta);
@@ -225,7 +230,7 @@ export class TrailSidebarView extends ItemView {
 			step: this.walk.step,
 			outline: this.walk.outline,
 			offTrail: this.offTrail,
-			canWalk: (delta) => this.neighbourStep(delta) !== null,
+			canWalk: (delta) => this.canWalk(delta),
 			onWalk: (delta) => this.walkBy(delta),
 			onGoToStep: (step) => void this.goToStep(active, step),
 			onSelectTrail: (path) => this.selectTrail(path),

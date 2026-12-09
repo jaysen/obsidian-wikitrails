@@ -22,7 +22,7 @@ export function registerCommands(plugin: Plugin, index: TrailIndex): void {
 	plugin.addCommand({
 		id: 'new-trail',
 		name: 'Create new trail',
-		callback: () => void newTrail(app, (path) => findSidebar(app)?.showTrail(path)),
+		callback: () => void newTrail(app, (path) => void findSidebar(app).then((view) => view?.showTrail(path))),
 	});
 	plugin.addCommand({
 		id: 'next-step',
