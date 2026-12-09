@@ -9,11 +9,10 @@ How the sidebar knows where you are. The pure parts are in `src/trail/walk.ts`; 
 | `trailPath` | The active trail: the one the dropdown shows and the buttons follow |
 | `step` | The current step, as a block index, or none before the walk starts |
 | `outline` | Show nodes only; the walk then steps through nodes only |
-| `nodeSize`, `nodeContextSize`, `contextSize` | Text size presets |
-| `style` | Timeline style: Rail or Cards |
-| `focus` | Focus: steps grow the closer they are to the current one. On by default |
 
 The walk state is saved with Obsidian's layout, so it survives a restart. Expanded blocks and collapsed sections are not saved; they reset when the active trail changes.
+
+Display settings (text sizes, style, Focus) aren't walk state. They're plugin settings, saved in the plugin's `data.json` (`src/settings.ts`), and the same for every trail.
 
 ## Steps
 
@@ -35,7 +34,10 @@ After an edit, or toggling **Show nodes only**, a stored step that no longer poi
 - **Opening the trail note itself** keeps the position, so you can edit the trail and step back onto it.
 - **With no active trail**, the open note decides: if it's a trail note, that trail with no current node; otherwise the first trail through it, alphabetically.
 - **Switching trails** happens only through the dropdown, the other-trails list or a node click on another trail.
-- **A renamed trail** is followed; **a deleted trail** clears the walk.
+- **A renamed or moved trail** is followed, including when a folder it's in is renamed; **a deleted trail** clears the walk.
+- **A note that stops being a trail** leaves the dropdown and the other-trails list straight away.
+
+Which notes are trails comes from the trail index (`src/ui/trail-index.ts`), the one place that watches the vault for trails. It keeps paths only; trails are read when needed, so a node's link resolving or breaking never leaves a stale copy.
 
 "Trails through this note" means trail notes with a resolved link to the note that is also one of their nodes. A link elsewhere in a trail, a reference, doesn't count.
 

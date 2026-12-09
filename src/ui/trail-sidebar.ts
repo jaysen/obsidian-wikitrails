@@ -1,26 +1,30 @@
-import { Component, debounce, ItemView, Keymap, MarkdownView, setIcon, ViewStateResult, WorkspaceLeaf } from 'obsidian';
+import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import { newTrail } from '../commands/new-trail';
-import type { NodeBlock, Span } from '../trail/types';
+import type { SettingsHost } from '../settings';
+import type { NodeBlock } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
 import {
 	blockOfNode,
 	clampStep,
 	neighbours,
 	nodeForContext,
-	nodesTargeting,
 	positionForNote,
 	stepAfter,
 	stepBefore,
-	stepCounter,
 } from '../trail/walk';
-import { DISPLAY_TOGGLE_CLASS, DisplayPopover, DisplayRow, openDisplayPopover } from './display-popover';
+import { renderCrossroads } from './crossroads';
+import { renderSidebarHeader } from './sidebar-header';
+import { DisplayPopover, openDisplayPopover } from './display-popover';
+import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
-import { renderTimeline, TextSize, TimelineStyle } from './timeline';
-import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
+import { renderTimeline } from './timeline';
+import { editSpan, openTrailNote } from './trail-note';
+import type { TrailIndex, TrailIndexChange } from './trail-index';
+import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 
-/** What the sidebar keeps across restarts, through Obsidian's saved layout. */
+/** Where the walk is, kept across restarts through Obsidian's saved layout. Display settings are the plugin's, not the view's. */
 interface WalkState {
 	/** The trail picked in the dropdown. */
 	trailPath: string | null;
@@ -28,32 +32,6 @@ interface WalkState {
 	step: number | null;
 	/** Hide context-notes and show only the nodes. The walk then steps through nodes only. */
 	outline: boolean;
-	nodeSize: TextSize;
-	nodeContextSize: TextSize;
-	contextSize: TextSize;
-	style: TimelineStyle;
-	focus: boolean;
-}
-
-type SizeKey = 'nodeSize' | 'nodeContextSize' | 'contextSize';
-
-const TEXT_SIZES: { size: TextSize; label: string }[] = [
-	{ size: 'small', label: 'Small' },
-	{ size: 'medium', label: 'Medium' },
-	{ size: 'large', label: 'Large' },
-];
-
-const STYLES: { style: TimelineStyle; label: string }[] = [
-	{ style: 'rail', label: 'Rail' },
-	{ style: 'cards', label: 'Cards' },
-];
-
-function timelineStyle(value: unknown): TimelineStyle {
-	return STYLES.some((t) => t.style === value) ? (value as TimelineStyle) : 'rail';
-}
-
-function textSize(value: unknown): TextSize {
-	return TEXT_SIZES.some((t) => t.size === value) ? (value as TextSize) : 'medium';
 }
 
 /**
@@ -61,7 +39,7 @@ function textSize(value: unknown): TextSize {
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false, nodeSize: 'medium', nodeContextSize: 'medium', contextSize: 'medium', style: 'rail', focus: true };
+	private walk: WalkState = { trailPath: null, step: null, outline: false };
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -78,7 +56,11 @@ export class TrailSidebarView extends ItemView {
 	private refreshToken = 0;
 	private readonly requestRefresh = debounce(() => void this.refresh(false), 200, true);
 
-	constructor(leaf: WorkspaceLeaf) {
+	constructor(
+		leaf: WorkspaceLeaf,
+		private readonly host: SettingsHost,
+		private readonly index: TrailIndex,
+	) {
 		super(leaf);
 	}
 
@@ -96,26 +78,10 @@ export class TrailSidebarView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass('wt-sidebar');
-		const { workspace, metadataCache, vault } = this.app;
+		const { workspace } = this.app;
 
 		this.registerEvent(workspace.on('file-open', () => void this.refresh(true)));
-		this.registerEvent(
-			metadataCache.on('changed', (file) => {
-				if (file.path === this.walk.trailPath || isTrailFile(this.app, file)) this.requestRefresh();
-			}),
-		);
-		this.registerEvent(
-			vault.on('rename', (file, oldPath) => {
-				if (oldPath === this.walk.trailPath) this.walk.trailPath = file.path;
-				this.requestRefresh();
-			}),
-		);
-		this.registerEvent(
-			vault.on('delete', (file) => {
-				if (file.path === this.walk.trailPath) this.walk = { ...this.walk, trailPath: null, step: null };
-				this.requestRefresh();
-			}),
-		);
+		this.register(this.index.subscribe((change) => this.onIndexChange(change)));
 		this.registerDomEvent(this.contentEl, 'click', (evt) => this.onLinkClick(evt));
 		this.registerDomEvent(this.contentEl, 'mouseover', (evt) => this.onLinkHover(evt));
 
@@ -123,6 +89,9 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		// Drop a refresh that's due, and one already running, so neither draws into a closed view.
+		this.requestRefresh.cancel();
+		this.refreshToken++;
 		this.display?.close();
 		this.renderScope?.unload();
 	}
@@ -132,20 +101,27 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		const s = (state ?? {}) as Partial<Omit<WalkState, 'style'>> & { style?: unknown };
+		const s = (state ?? {}) as Partial<WalkState>;
 		this.walk = {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			step: typeof s.step === 'number' ? s.step : null,
 			outline: s.outline === true,
-			nodeSize: textSize(s.nodeSize),
-			nodeContextSize: textSize(s.nodeContextSize),
-			contextSize: textSize(s.contextSize),
-			// Focus used to be a third style; it's now a switch, on unless turned off.
-			style: s.style === 'focus' ? 'rail' : timelineStyle(s.style),
-			focus: s.focus !== false,
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
+	}
+
+	/** Follows a renamed or deleted active trail, then refreshes for any trail change. */
+	private onIndexChange(change: TrailIndexChange): void {
+		const { trailPath } = this.walk;
+		if (change.kind === 'renamed' && change.from === trailPath) this.walk.trailPath = change.to;
+		if (change.kind === 'deleted' && change.path === trailPath) this.walk = { ...this.walk, trailPath: null, step: null };
+		this.requestRefresh();
+	}
+
+	/** Redraws with the current display settings. */
+	displayChanged(): void {
+		this.render(false);
 	}
 
 	/** Walks one step forward or back. Returns false when there's nowhere to go. */
@@ -166,7 +142,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	private pickTrail(): void {
-		new TrailPickerModal(this.app, (file) => this.showTrail(file.path)).open();
+		new TrailPickerModal(this.app, this.index, (file) => this.showTrail(file.path)).open();
 	}
 
 	private neighbourStep(delta: 1 | -1): number | null {
@@ -181,8 +157,8 @@ export class TrailSidebarView extends ItemView {
 		const note = this.app.workspace.getActiveFile();
 		const notePath = note?.extension === 'md' ? note.path : null;
 
-		const through = note ? await trailsThrough(this.app, note) : [];
-		const own = note && isTrailFile(this.app, note) ? await loadTrail(this.app, note) : null;
+		const through = note ? await trailsThrough(this.app, this.index.paths(), note) : [];
+		const own = note && this.index.has(note.path) ? await loadTrail(this.app, note) : null;
 
 		// Keep the active trail while it exists, even off it; otherwise start one from the open note.
 		let active = this.walk.trailPath ? await this.findLoaded(this.walk.trailPath, [own, ...through]) : null;
@@ -243,7 +219,23 @@ export class TrailSidebarView extends ItemView {
 			return;
 		}
 
-		this.renderHeader(el, active);
+		renderSidebarHeader(el, {
+			active,
+			choices: this.choices,
+			step: this.walk.step,
+			outline: this.walk.outline,
+			offTrail: this.offTrail,
+			canWalk: (delta) => this.neighbourStep(delta) !== null,
+			onWalk: (delta) => this.walkBy(delta),
+			onGoToStep: (step) => void this.goToStep(active, step),
+			onSelectTrail: (path) => this.selectTrail(path),
+			onPickTrail: () => this.pickTrail(),
+			onNewTrail: () => this.newTrail(),
+			onToggleDisplay: (evt) => this.toggleDisplay(evt),
+			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, evt),
+			onSetAllOpen: (open) => this.setAllOpen(active, open),
+			onToggleOutline: () => this.toggleOutline(),
+		});
 		const body = el.createDiv({ cls: 'wt-scroll' });
 		const current = renderTimeline(body, {
 			app: this.app,
@@ -251,122 +243,27 @@ export class TrailSidebarView extends ItemView {
 			loaded: active,
 			step: this.walk.step,
 			outline: this.walk.outline,
-			nodeSize: this.walk.nodeSize,
-			nodeContextSize: this.walk.nodeContextSize,
-			contextSize: this.walk.contextSize,
-			style: this.walk.style,
-			focus: this.walk.focus,
+			display: this.host.settings.display,
 			expanded: this.expanded,
 			collapsed: this.collapsed,
 			onOpenNode: (i) => void this.openNode(active, i),
 			onStep: (i) => void this.goToStep(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
-			onEditSpan: (span, evt) => void this.editSpan(active, span, evt),
+			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, evt),
 		});
-		this.renderCrossroads(body);
+		const note = this.app.workspace.getActiveFile();
+		if (note) {
+			renderCrossroads(body, {
+				notePath: note.path,
+				others: this.others,
+				onSelectTrail: (path, step) => this.selectTrail(path, step),
+				onOpenNode: (loaded, index) => void this.openNode(loaded, index),
+			});
+		}
 
 		if (scrollToCurrent && current) current.scrollIntoView({ block: 'nearest' });
 		else body.scrollTop = scrollTop;
-	}
-
-	private renderHeader(el: HTMLElement, active: LoadedTrail): void {
-		const { trail } = active;
-		const { step } = this.walk;
-		const header = el.createDiv({ cls: 'wt-header' });
-
-		const top = header.createDiv({ cls: 'wt-header-top' });
-		const select = top.createEl('select', { cls: 'dropdown wt-trail-picker' });
-		for (const choice of this.choices) {
-			const option = select.createEl('option', { text: choice.trail.name, value: choice.trail.path });
-			option.selected = choice === active;
-		}
-		select.addEventListener('change', () => this.selectTrail(select.value));
-
-		top.createSpan({
-			cls: 'wt-count',
-			text: stepCounter(trail, step),
-		});
-		this.iconButton(top, 'search', 'Open trail', () => this.pickTrail());
-		this.iconButton(top, 'plus', 'New trail', () => this.newTrail());
-		this.iconButton(top, 'a-large-small', 'Display', (evt) => this.toggleDisplay(evt)).addClass(DISPLAY_TOGGLE_CLASS);
-
-		// The nav toolbar: walk buttons filling the width, then edit, home and the view toggles.
-		const nav = header.createDiv({ cls: 'wt-walk' });
-		const steps = nav.createDiv({ cls: 'wt-walk-steps' });
-		this.walkButton(steps, 'wt-prev', 'Previous', -1);
-		this.walkButton(steps, 'wt-next', 'Next', 1);
-		nav.createDiv({ cls: 'wt-walk-divider' });
-		this.iconButton(nav, 'pencil', 'Open trail note', (evt) => void this.openTrailNote(active, evt));
-		const start = stepAfter(trail, null, this.walk.outline);
-		const home = this.iconButton(nav, 'home', 'Go to the start', () => {
-			if (start !== null) void this.goToStep(active, start);
-		});
-		home.disabled = start === null || start === step;
-		this.iconButton(nav, 'chevrons-up-down', 'Expand all', () => this.setAllOpen(active, true));
-		this.iconButton(nav, 'chevrons-down-up', 'Collapse all', () => this.setAllOpen(active, false));
-		const outline = this.iconButton(nav, 'list', this.walk.outline ? 'Show context-notes' : 'Show nodes only', () => {
-			this.walk.outline = !this.walk.outline;
-			this.app.workspace.requestSaveLayout();
-			// Refresh, not just render: a context-note step that's now hidden moves to its node.
-			void this.refresh(false);
-		});
-		outline.addClass('wt-outline-toggle');
-		outline.toggleClass('is-active', this.walk.outline);
-
-		const left = step === null ? null : neighbours(trail, step).before;
-		if (this.offTrail && step !== null && left) {
-			const off = header.createDiv({ cls: 'wt-off-trail' });
-			off.createSpan({ text: 'Off trail · ' });
-			off.createEl('a', { text: `back to ${left.index + 1} ${left.target.label}` }).addEventListener(
-				'click',
-				() => void this.goToStep(active, step),
-			);
-		}
-	}
-
-	/** A walk button: the arrow sits on the side it walks towards. */
-	private walkButton(row: HTMLElement, cls: string, text: string, delta: 1 | -1): void {
-		// The label hides when the toolbar is narrow (styles.css), so the button keeps its name for screen readers.
-		const button = row.createEl('button', { cls: `wt-walk-button ${cls}`, attr: { 'aria-label': text } });
-		const arrow = () => setIcon(button.createSpan({ cls: 'wt-walk-icon' }), delta < 0 ? 'arrow-left' : 'arrow-right');
-		if (delta < 0) arrow();
-		button.createSpan({ cls: 'wt-walk-label', text });
-		if (delta > 0) arrow();
-		button.disabled = this.neighbourStep(delta) === null;
-		button.addEventListener('click', () => this.walkBy(delta));
-	}
-
-	/** One line per other trail through the open note: `name ◀ previous · next ▶`. These walk node to node. */
-	private renderCrossroads(el: HTMLElement): void {
-		const note = this.app.workspace.getActiveFile();
-		if (!note || this.others.length === 0) return;
-		const section = el.createDiv({ cls: 'wt-crossroads' });
-		section.createDiv({ cls: 'wt-crossroads-title', text: 'Other trails through this note' });
-
-		for (const other of this.others) {
-			const position = nodesTargeting(other.trail, note.path)[0] ?? 0;
-			const row = section.createDiv({ cls: 'wt-crossroad' });
-			row.createEl('a', { cls: 'wt-crossroad-name', text: other.trail.name }).addEventListener('click', () =>
-				this.selectTrail(other.trail.path, blockOfNode(other.trail, position)),
-			);
-			const nav = row.createSpan({ cls: 'wt-crossroad-nav' });
-			this.crossroadLink(nav, other, position - 1, '◀ ');
-			nav.createSpan({ text: ' · ' });
-			this.crossroadLink(nav, other, position + 1, '', ' ▶');
-		}
-	}
-
-	private crossroadLink(nav: HTMLElement, trail: LoadedTrail, index: number, before: string, after = ''): void {
-		const node = trail.trail.nodes[index];
-		if (!node) {
-			nav.createSpan({ cls: 'wt-muted', text: `${before}—${after}` });
-			return;
-		}
-		nav.createEl('a', { text: `${before}${node.target.label}${after}` }).addEventListener(
-			'click',
-			() => void this.openNode(trail, index),
-		);
 	}
 
 	private selectTrail(path: string, step?: number): void {
@@ -382,93 +279,25 @@ export class TrailSidebarView extends ItemView {
 		void this.refresh(true);
 	}
 
+	private toggleOutline(): void {
+		this.walk.outline = !this.walk.outline;
+		this.app.workspace.requestSaveLayout();
+		// Refresh, not just render: a context-note step that's now hidden moves to its node.
+		void this.refresh(false);
+	}
+
 	private toggle(set: Set<number>, line: number): void {
 		if (!set.delete(line)) set.add(line);
 		this.render(false);
 	}
 
-	private iconButton(parent: HTMLElement, icon: string, label: string, onClick: (evt: MouseEvent) => void): HTMLButtonElement {
-		const button = parent.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
-		setIcon(button, icon);
-		button.addEventListener('click', onClick);
-		return button;
-	}
-
-	/**
-	 * Opens the trail note in edit mode, in the tab that already shows it if there is one.
-	 * Mod-click opens a new tab. The walk position is kept: the trail note never counts as off trail.
-	 */
-	private async openTrailNote(loaded: LoadedTrail, evt: MouseEvent): Promise<MarkdownView | null> {
-		const file = this.app.vault.getFileByPath(loaded.trail.path);
-		if (!file) return null;
-		const { workspace } = this.app;
-		const existing = workspace
-			.getLeavesOfType('markdown')
-			.find((leaf) => leaf.view instanceof MarkdownView && leaf.view.file?.path === file.path);
-		const leaf = Keymap.isModEvent(evt) || !existing ? workspace.getLeaf(Keymap.isModEvent(evt)) : existing;
-		await leaf.openFile(file, { active: true, state: { mode: 'source' } });
-		await workspace.revealLeaf(leaf);
-		return leaf.view instanceof MarkdownView ? leaf.view : null;
-	}
-
-	/** Opens the trail note with `span` selected and scrolled to the middle, ready to edit. */
-	private async editSpan(loaded: LoadedTrail, span: Span, evt: MouseEvent): Promise<void> {
-		const view = await this.openTrailNote(loaded, evt);
-		if (!view) return;
-		const { editor } = view;
-		const from = editor.offsetToPos(span.start);
-		const to = editor.offsetToPos(span.end);
-		editor.setSelection(from, to);
-		editor.scrollIntoView({ from, to }, true);
-		editor.focus();
-	}
-
-	/** Opens or closes the display popover: the timeline style and focus, then a size each for nodes, node-context and context-notes. */
+	/** Opens or closes the Display popover. */
 	private toggleDisplay(evt: MouseEvent): void {
 		if (this.display) {
 			this.display.close();
 			return;
 		}
-		const apply = () => {
-			this.app.workspace.requestSaveLayout();
-			this.render(false);
-		};
-		const sizeRow = (label: string, key: SizeKey): DisplayRow<TextSize> => ({
-			label,
-			options: TEXT_SIZES.map(({ size, label }) => ({ value: size, label: label.charAt(0), title: label })),
-			current: this.walk[key],
-			onChange: (size) => {
-				this.walk[key] = size;
-				apply();
-			},
-		});
-		const rows: DisplayRow[] = [
-			{
-				label: 'Style',
-				options: STYLES.map(({ style, label }) => ({ value: style, label })),
-				current: this.walk.style,
-				onChange: (style) => {
-					this.walk.style = timelineStyle(style);
-					apply();
-				},
-			},
-			{
-				label: 'Focus',
-				options: [
-					{ value: 'off', label: 'Off' },
-					{ value: 'on', label: 'On' },
-				],
-				current: this.walk.focus ? 'on' : 'off',
-				onChange: (value) => {
-					this.walk.focus = value === 'on';
-					apply();
-				},
-			},
-			sizeRow('Nodes', 'nodeSize'),
-			sizeRow('Node-context', 'nodeContextSize'),
-			sizeRow('Context-notes', 'contextSize'),
-		] as DisplayRow[];
-		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, rows, () => (this.display = null));
+		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, displayRows(this.host), () => (this.display = null));
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */

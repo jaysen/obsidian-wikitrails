@@ -1,13 +1,11 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
 import { focusDistances } from '../trail/focus';
+import type { DisplaySettings } from '../settings';
 import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
 import { nodesInSection, sectionEnd } from '../trail/sections';
 import type { LoadedTrail } from './vault-trails';
 
-export type TextSize = 'small' | 'medium' | 'large';
-/** Rail: a line down the left with badges and dots. Cards: the rail, with each step in a card joined to its badge. */
-export type TimelineStyle = 'rail' | 'cards';
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */
 const LONG_HEAD = 60;
@@ -21,13 +19,8 @@ export interface TimelineOptions {
 	step: number | null;
 	/** Hide context-notes: the plain node list. */
 	outline: boolean;
-	/** Text size presets for nodes, node-context and context-notes. */
-	nodeSize: TextSize;
-	nodeContextSize: TextSize;
-	contextSize: TextSize;
-	style: TimelineStyle;
-	/** Focus, in either style: steps larger the closer they are to the current one. */
-	focus: boolean;
+	/** Text sizes, style and focus. */
+	display: DisplaySettings;
 	/** Start lines of the blocks the reader has expanded. */
 	expanded: ReadonlySet<number>;
 	/** Start lines of the headings whose sections the reader has collapsed. */
@@ -47,16 +40,17 @@ export interface TimelineOptions {
  */
 export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTMLElement | null {
 	const { trail } = opts.loaded;
+	const { display } = opts;
 	const list = parent.createDiv({
 		cls: [
 			'wt-timeline',
-			`wt-nodes-${opts.nodeSize}`,
-			`wt-node-context-${opts.nodeContextSize}`,
-			`wt-context-${opts.contextSize}`,
-			`wt-style-${opts.style}`,
+			`wt-nodes-${display.nodeSize}`,
+			`wt-node-context-${display.nodeContextSize}`,
+			`wt-context-${display.contextSize}`,
+			`wt-style-${display.style}`,
 		],
 	});
-	list.toggleClass('wt-focus', opts.focus);
+	list.toggleClass('wt-focus', display.focus);
 	let currentRow: HTMLElement | null = null;
 	/** The step rows drawn, in order, and their block indexes, to measure each one's distance from the current step. */
 	const stepRows: HTMLElement[] = [];

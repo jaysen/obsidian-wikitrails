@@ -15,10 +15,10 @@ AGENTS.md is the generic Obsidian template. Where it conflicts with this file, t
 
   ```text
   src/
-    main.ts      # lifecycle only
+    main.ts      # lifecycle only: registers the view, then registerCommands
     trail/       # pure logic: detection, node extraction, queries. Unit-tested.
-    commands/    # add-node.ts, new-trail.ts
-    ui/          # trail-sidebar.ts
+    commands/    # index.ts registers them; one file per command
+    ui/          # trail-sidebar.ts (the view), plus one file per part it draws
   ```
 
 - `src/trail/` must not import from `obsidian` at runtime (`import type` is fine). ESLint enforces this. Its functions take cache data as arguments and return plain values. Node extraction must be unit-tested.

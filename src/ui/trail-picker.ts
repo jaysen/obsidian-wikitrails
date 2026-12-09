@@ -1,10 +1,11 @@
 import { App, FuzzyMatch, FuzzySuggestModal, TFile } from 'obsidian';
-import { isTrailFile } from './vault-trails';
+import type { TrailIndex } from './trail-index';
 
 /** Every trail in the vault, by name, with fuzzy search. Choosing one hands its file to `onChoose`. */
 export class TrailPickerModal extends FuzzySuggestModal<TFile> {
 	constructor(
 		app: App,
+		private readonly index: TrailIndex,
 		private readonly onChoose: (file: TFile) => void,
 	) {
 		super(app);
@@ -13,9 +14,10 @@ export class TrailPickerModal extends FuzzySuggestModal<TFile> {
 	}
 
 	getItems(): TFile[] {
-		return this.app.vault
-			.getMarkdownFiles()
-			.filter((file) => isTrailFile(this.app, file))
+		return this.index
+			.paths()
+			.map((path) => this.app.vault.getFileByPath(path))
+			.filter((file): file is TFile => file !== null)
 			.sort((a, b) => a.basename.localeCompare(b.basename));
 	}
 
