@@ -2,6 +2,12 @@ import obsidianmd from 'eslint-plugin-obsidianmd';
 import globals from 'globals';
 import { globalIgnores, defineConfig } from 'eslint/config';
 
+/** commands/ only registers commands; nothing else imports from it. */
+const NO_COMMANDS = {
+	group: ['**/commands', '**/commands/*'],
+	message: 'commands/ only registers commands. Put the action in ui/ and call it from there.',
+};
+
 export default defineConfig(
 	globalIgnores([
 		'node_modules',
@@ -31,6 +37,13 @@ export default defineConfig(
 	},
 	...obsidianmd.configs.recommended,
 	{
+		// Only commands/ and main.ts call into commands/: actions live in ui/, so nothing imports back.
+		files: ['src/ui/**/*.ts', 'src/settings.ts'],
+		rules: {
+			'@typescript-eslint/no-restricted-imports': ['error', { patterns: [NO_COMMANDS] }],
+		},
+	},
+	{
 		// src/trail/ is pure logic, unit-tested without Obsidian. Type-only imports are fine.
 		files: ['src/trail/**/*.ts'],
 		rules: {
@@ -40,10 +53,11 @@ export default defineConfig(
 					paths: [
 						{
 							name: 'obsidian',
-							message: 'src/trail/ must stay pure. Use `import type`, or move this code to commands/ or ui/.',
+							message: 'src/trail/ must stay pure. Use `import type`, or move this code to ui/.',
 							allowTypeImports: true,
 						},
 					],
+					patterns: [NO_COMMANDS],
 				},
 			],
 		},
