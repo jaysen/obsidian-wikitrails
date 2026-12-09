@@ -1,5 +1,6 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
 import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
+import { focusDistances } from '../trail/focus';
 import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
 import { nodesInSection, sectionEnd } from '../trail/sections';
 import type { LoadedTrail } from './vault-trails';
@@ -57,8 +58,9 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 	});
 	list.toggleClass('wt-focus', opts.focus);
 	let currentRow: HTMLElement | null = null;
-	/** The step rows drawn, in order, to measure each one's distance from the current step. */
+	/** The step rows drawn, in order, and their block indexes, to measure each one's distance from the current step. */
 	const stepRows: HTMLElement[] = [];
+	const stepBlocks: number[] = [];
 	/** Blocks before this index are inside a collapsed section. */
 	let hiddenUntil = -1;
 
@@ -74,7 +76,10 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 				: block.kind === 'node'
 					? renderNode(list, block, isCurrent, opts)
 					: renderContext(list, block, i, isCurrent, opts);
-		if (block.kind !== 'heading') stepRows.push(row);
+		if (block.kind !== 'heading') {
+			stepRows.push(row);
+			stepBlocks.push(i);
+		}
 		if (isCurrent) {
 			row.addClass('is-current');
 			currentRow = row;
@@ -82,9 +87,10 @@ export function renderTimeline(parent: HTMLElement, opts: TimelineOptions): HTML
 	});
 
 	// Each step's distance from the current one, in drawn steps; focus sizes rows by it.
-	const at = currentRow ? stepRows.indexOf(currentRow) : -1;
-	list.toggleClass('has-current', at >= 0);
-	if (at >= 0) stepRows.forEach((row, i) => row.setCssProps({ '--wt-distance': String(Math.abs(i - at)) }));
+	// A hidden current step still focuses the drawn steps around it.
+	const distances = focusDistances(stepBlocks, opts.step);
+	list.toggleClass('has-current', distances !== null);
+	distances?.forEach((distance, i) => stepRows[i]?.setCssProps({ '--wt-distance': String(distance) }));
 
 	if (trail.blocks.length === 0) list.createDiv({ cls: 'wt-empty', text: 'This trail is empty.' });
 	return currentRow;
