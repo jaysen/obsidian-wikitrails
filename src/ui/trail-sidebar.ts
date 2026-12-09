@@ -18,7 +18,8 @@ import { DisplayPopover, openDisplayPopover } from './display-popover';
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
-import { isTrailFile, LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
+import type { TrailIndex, TrailIndexChange } from './trail-index';
+import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 
@@ -57,6 +58,7 @@ export class TrailSidebarView extends ItemView {
 	constructor(
 		leaf: WorkspaceLeaf,
 		private readonly host: SettingsHost,
+		private readonly index: TrailIndex,
 	) {
 		super(leaf);
 	}
@@ -75,26 +77,10 @@ export class TrailSidebarView extends ItemView {
 
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass('wt-sidebar');
-		const { workspace, metadataCache, vault } = this.app;
+		const { workspace } = this.app;
 
 		this.registerEvent(workspace.on('file-open', () => void this.refresh(true)));
-		this.registerEvent(
-			metadataCache.on('changed', (file) => {
-				if (file.path === this.walk.trailPath || isTrailFile(this.app, file)) this.requestRefresh();
-			}),
-		);
-		this.registerEvent(
-			vault.on('rename', (file, oldPath) => {
-				if (oldPath === this.walk.trailPath) this.walk.trailPath = file.path;
-				this.requestRefresh();
-			}),
-		);
-		this.registerEvent(
-			vault.on('delete', (file) => {
-				if (file.path === this.walk.trailPath) this.walk = { ...this.walk, trailPath: null, step: null };
-				this.requestRefresh();
-			}),
-		);
+		this.register(this.index.subscribe((change) => this.onIndexChange(change)));
 		this.registerDomEvent(this.contentEl, 'click', (evt) => this.onLinkClick(evt));
 		this.registerDomEvent(this.contentEl, 'mouseover', (evt) => this.onLinkHover(evt));
 
@@ -102,6 +88,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.requestRefresh.cancel();
 		this.display?.close();
 		this.renderScope?.unload();
 	}
@@ -119,6 +106,14 @@ export class TrailSidebarView extends ItemView {
 		};
 		await super.setState(state, result);
 		await this.refresh(true);
+	}
+
+	/** Follows a renamed or deleted active trail, then refreshes for any trail change. */
+	private onIndexChange(change: TrailIndexChange): void {
+		const { trailPath } = this.walk;
+		if (change.kind === 'renamed' && change.from === trailPath) this.walk.trailPath = change.to;
+		if (change.kind === 'deleted' && change.path === trailPath) this.walk = { ...this.walk, trailPath: null, step: null };
+		this.requestRefresh();
 	}
 
 	/** Redraws with the current display settings. */
@@ -144,7 +139,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	private pickTrail(): void {
-		new TrailPickerModal(this.app, (file) => this.showTrail(file.path)).open();
+		new TrailPickerModal(this.app, this.index, (file) => this.showTrail(file.path)).open();
 	}
 
 	private neighbourStep(delta: 1 | -1): number | null {
@@ -159,8 +154,8 @@ export class TrailSidebarView extends ItemView {
 		const note = this.app.workspace.getActiveFile();
 		const notePath = note?.extension === 'md' ? note.path : null;
 
-		const through = note ? await trailsThrough(this.app, note) : [];
-		const own = note && isTrailFile(this.app, note) ? await loadTrail(this.app, note) : null;
+		const through = note ? await trailsThrough(this.app, this.index.paths(), note) : [];
+		const own = note && this.index.has(note.path) ? await loadTrail(this.app, note) : null;
 
 		// Keep the active trail while it exists, even off it; otherwise start one from the open note.
 		let active = this.walk.trailPath ? await this.findLoaded(this.walk.trailPath, [own, ...through]) : null;

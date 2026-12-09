@@ -1,6 +1,7 @@
 import { Plugin } from 'obsidian';
 import { registerCommands } from './commands';
 import { DEFAULT_SETTINGS, DisplaySettings, normalizeSettings, SettingsHost, WikiTrailsSettings } from './settings';
+import { TrailIndex } from './ui/trail-index';
 import { TrailSidebarView, VIEW_TYPE_TRAIL_SIDEBAR } from './ui/trail-sidebar';
 
 /** Wiki trails: lifecycle and settings only. Feature code lives in trail/, commands/ and ui/. */
@@ -9,9 +10,10 @@ export default class WikiTrailsPlugin extends Plugin implements SettingsHost {
 
 	async onload() {
 		this.settings = normalizeSettings(await this.loadData());
-		this.registerView(VIEW_TYPE_TRAIL_SIDEBAR, (leaf) => new TrailSidebarView(leaf, this));
+		const index = this.addChild(new TrailIndex(this.app));
+		this.registerView(VIEW_TYPE_TRAIL_SIDEBAR, (leaf) => new TrailSidebarView(leaf, this, index));
 		this.registerHoverLinkSource(VIEW_TYPE_TRAIL_SIDEBAR, { display: 'Wiki trails', defaultMod: true });
-		registerCommands(this);
+		registerCommands(this, index);
 	}
 
 	async updateDisplay(change: Partial<DisplaySettings>): Promise<void> {

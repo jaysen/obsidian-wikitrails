@@ -30,15 +30,13 @@ export async function loadTrailAt(app: App, path: string): Promise<LoadedTrail |
 }
 
 /**
- * The trails with a node on `file`, by name. Backlinks narrow the search; a
- * backlink only counts if it's a node, not a reference.
+ * The trails with a node on `file`, by name, from the paths of every trail.
+ * Backlinks narrow the search; a backlink only counts if it's a node, not a reference.
  */
-export async function trailsThrough(app: App, file: TFile): Promise<LoadedTrail[]> {
+export async function trailsThrough(app: App, trailPaths: string[], file: TFile): Promise<LoadedTrail[]> {
 	const { resolvedLinks } = app.metadataCache;
-	const candidates = app.vault
-		.getMarkdownFiles()
-		.filter((f) => resolvedLinks[f.path]?.[file.path] !== undefined && isTrailFile(app, f));
-	const loaded = await Promise.all(candidates.map((f) => loadTrail(app, f)));
+	const candidates = trailPaths.filter((path) => resolvedLinks[path]?.[file.path] !== undefined);
+	const loaded = await Promise.all(candidates.map((path) => loadTrailAt(app, path)));
 	return loaded
 		.filter((t): t is LoadedTrail => t !== null && nodesTargeting(t.trail, file.path).length > 0)
 		.sort((a, b) => a.trail.name.localeCompare(b.trail.name));
