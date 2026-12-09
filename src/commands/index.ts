@@ -1,7 +1,7 @@
 import type { Plugin } from 'obsidian';
 import type { TrailIndex } from '../ui/trail-index';
 import { findSidebar, openSidebar } from '../ui/sidebar-leaf';
-import { newTrail } from './new-trail';
+import { newTrail } from '../ui/trail-note';
 import { openTrail } from './open-trail';
 import { walkCommand } from './walk';
 

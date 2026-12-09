@@ -1,5 +1,4 @@
 import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
-import { newTrail } from '../commands/new-trail';
 import type { SettingsHost } from '../settings';
 import type { NodeBlock } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
@@ -11,7 +10,7 @@ import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './disp
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
-import { editSpan, openTrailNote } from './trail-note';
+import { editSpan, newTrail, openTrailNote } from './trail-note';
 import type { TrailIndex, TrailIndexChange } from './trail-index';
 import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
@@ -218,7 +217,7 @@ export class TrailSidebarView extends ItemView {
 			onPickTrail: () => this.pickTrail(),
 			onNewTrail: () => this.newTrail(),
 			onToggleDisplay: () => this.toggleDisplay(),
-			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, evt),
+			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, Keymap.isModEvent(evt)),
 			onSetAllOpen: (open) => this.setAllOpen(active, open),
 			onToggleOutline: () => this.toggleOutline(),
 		});
@@ -236,7 +235,7 @@ export class TrailSidebarView extends ItemView {
 			onStep: (i) => void this.goToStep(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
-			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, evt),
+			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, Keymap.isModEvent(evt)),
 		});
 		if (this.openPath !== null) {
 			renderCrossroads(body, {
