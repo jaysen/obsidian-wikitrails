@@ -23,6 +23,7 @@ tags: [wiki-trails]
 	- pages hold conclusions, trails hold the reasoning between them.
 	- The "publish the process" angle is from [[Working with the garage door up]].
 - [[Obsidian WikiTrails Plugin]] The smallest thing that works: a trail is a note, and the plugin reads it from the metadata cache.
+- test image attachment![[screenshot1.png]]
 - [[WikiTrails Example]] - testing a trail with many nodes. They are themselves useful trails through this project's design space.
 - what comes next:
 	- test the examples without a plugin
