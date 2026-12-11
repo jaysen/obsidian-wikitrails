@@ -14,11 +14,19 @@ export interface DisplayPopover {
 export const DISPLAY_TOGGLE_CLASS = 'wt-display-toggle';
 
 /**
- * A small panel under `anchor` with one segmented control per row. It stays open
- * while you try settings, and closes on Escape, a click outside, or `close()`.
+ * A small panel under the button that opened it, with one segmented control per
+ * row. It stays open while you try settings, and closes on Escape, a click
+ * outside, or `close()`. `anchor` finds that button each time: changing a
+ * setting redraws the view, which replaces it.
  */
-export function openDisplayPopover(anchor: HTMLElement, rows: DisplayRow[], onClose: () => void): DisplayPopover {
-	const doc = anchor.doc;
+export function openDisplayPopover(
+	anchor: () => HTMLElement | null,
+	rows: DisplayRow[],
+	onClose: () => void,
+): DisplayPopover | null {
+	const opener = anchor();
+	if (!opener) return null;
+	const doc = opener.doc;
 	const panel = doc.body.createDiv({ cls: 'wt-display-popover', attr: { role: 'dialog', 'aria-label': 'Display' } });
 	panel.createDiv({ cls: 'wt-display-title', text: 'Display' });
 
@@ -40,7 +48,7 @@ export function openDisplayPopover(anchor: HTMLElement, rows: DisplayRow[], onCl
 	}
 
 	const place = () => {
-		const box = anchor.getBoundingClientRect();
+		const box = opener.getBoundingClientRect();
 		const width = panel.offsetWidth;
 		const viewport = doc.documentElement.clientWidth;
 		const left = Math.max(8, Math.min(box.right - width, viewport - width - 8));
@@ -65,7 +73,7 @@ export function openDisplayPopover(anchor: HTMLElement, rows: DisplayRow[], onCl
 		if (evt.key !== 'Escape') return;
 		evt.stopPropagation();
 		close();
-		anchor.focus();
+		anchor()?.focus();
 	};
 	doc.addEventListener('pointerdown', onPointerDown, true);
 	doc.addEventListener('keydown', onKeyDown, true);

@@ -18,9 +18,5 @@ Registered in `src/commands/index.ts`; `main.ts` only registers the view and cal
 | **Open trail sidebar** | `open-trail-sidebar` | Also on the ribbon (route icon) |
 | **Open trail** | `open-trail` | Fuzzy search over every trail; the one chosen becomes the active trail |
 | **Create new trail** | `new-trail` | A trail note with front matter and a fresh ID, made active and opened for editing |
-| **Go to next step** | `next-step` | Next node or context-note. Available while the sidebar is open; bind a hotkey |
+| **Go to next step** | `next-step` | Next node or context-note. Available while the sidebar is open and there's a step to go to; bind a hotkey |
 | **Go to previous step** | `previous-step` | Same |
-
-## Not built yet
-
-From the v0 scope in [design.md](../design.md): the **Add node** command.

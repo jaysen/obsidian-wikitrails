@@ -1,11 +1,13 @@
-import type { Plugin } from 'obsidian';
+import type { App, Plugin } from 'obsidian';
+import { findSidebar, hasSidebar, loadedSidebar, openSidebar } from '../ui/sidebar-leaf';
 import type { TrailIndex } from '../ui/trail-index';
-import { findSidebar, openSidebar } from '../ui/sidebar-leaf';
-import { newTrail } from './new-trail';
-import { openTrail } from './open-trail';
-import { walkCommand } from './walk';
+import { newTrail } from '../ui/trail-note';
+import { TrailPickerModal } from '../ui/trail-picker';
 
-/** Registers the ribbon icon and every command. */
+/**
+ * Registers the ribbon icon and every command. Registration only: the actions
+ * live in ui/, and nothing there imports from here.
+ */
 export function registerCommands(plugin: Plugin, index: TrailIndex): void {
 	const { app } = plugin;
 	plugin.addRibbonIcon('route', 'Open trail sidebar', () => void openSidebar(app));
@@ -17,21 +19,37 @@ export function registerCommands(plugin: Plugin, index: TrailIndex): void {
 	plugin.addCommand({
 		id: 'open-trail',
 		name: 'Open trail',
-		callback: () => openTrail(app, index),
+		// The trail chosen becomes the sidebar's active trail.
+		callback: () =>
+			new TrailPickerModal(app, index, (file) => {
+				void openSidebar(app).then((view) => view?.showTrail(file.path));
+			}).open(),
 	});
 	plugin.addCommand({
 		id: 'new-trail',
 		name: 'Create new trail',
-		callback: () => void newTrail(app, (path) => findSidebar(app)?.showTrail(path)),
+		callback: () => void newTrail(app, (path) => void findSidebar(app).then((view) => view?.showTrail(path))),
 	});
 	plugin.addCommand({
 		id: 'next-step',
 		name: 'Go to next step',
-		checkCallback: (checking) => walkCommand(app, 1, checking),
+		checkCallback: (checking) => walk(app, 1, checking),
 	});
 	plugin.addCommand({
 		id: 'previous-step',
 		name: 'Go to previous step',
-		checkCallback: (checking) => walkCommand(app, -1, checking),
+		checkCallback: (checking) => walk(app, -1, checking),
 	});
+}
+
+/**
+ * The next- and previous-step commands: available while the sidebar is open
+ * and there's a step to go to. A sidebar Obsidian hasn't loaded yet can't say,
+ * so the command shows and loads it when used.
+ */
+function walk(app: App, delta: 1 | -1, checking: boolean): boolean {
+	if (!hasSidebar(app)) return false;
+	if (checking) return loadedSidebar(app)?.canWalk(delta) ?? true;
+	void findSidebar(app).then((view) => view?.walkBy(delta));
+	return true;
 }

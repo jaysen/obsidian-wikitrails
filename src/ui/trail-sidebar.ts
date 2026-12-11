@@ -1,45 +1,33 @@
 import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
-import { newTrail } from '../commands/new-trail';
 import type { SettingsHost } from '../settings';
 import type { NodeBlock } from '../trail/types';
 import { sectionsContaining } from '../trail/sections';
-import {
-	blockOfNode,
-	clampStep,
-	neighbours,
-	nodeForContext,
-	positionForNote,
-	stepAfter,
-	stepBefore,
-} from '../trail/walk';
+import { blockOfNode, nodeForContext, positionForNote, stepAfter, stepBefore } from '../trail/walk';
+import { resolveWalk, SavedWalk } from '../trail/walk-position';
 import { renderCrossroads } from './crossroads';
 import { renderSidebarHeader } from './sidebar-header';
-import { DisplayPopover, openDisplayPopover } from './display-popover';
+import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './display-popover';
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
-import { editSpan, openTrailNote } from './trail-note';
+import { editSpan, newTrail, openTrailNote } from './trail-note';
 import type { TrailIndex, TrailIndexChange } from './trail-index';
 import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
-
-/** Where the walk is, kept across restarts through Obsidian's saved layout. Display settings are the plugin's, not the view's. */
-interface WalkState {
-	/** The trail picked in the dropdown. */
-	trailPath: string | null;
-	/** The walk position: a step, as a block index. An index, not a note, so a repeated note is unambiguous. */
-	step: number | null;
-	/** Hide context-notes and show only the nodes. The walk then steps through nodes only. */
-	outline: boolean;
-}
 
 /**
  * The trail sidebar (docs/sidebar-design-2.md): walk buttons, the active
  * trail's timeline, and one line for each other trail through the open note.
  */
 export class TrailSidebarView extends ItemView {
-	private walk: WalkState = { trailPath: null, step: null, outline: false };
+	/**
+	 * Where the walk is, kept across restarts through Obsidian's saved layout. The step is a
+	 * block index, not a note, so a repeated note is unambiguous. Display settings are the plugin's.
+	 */
+	private walk: SavedWalk = { trailPath: null, step: null, outline: false };
+	/** The open file, of any type, as of the last refresh. */
+	private openPath: string | null = null;
 	private expanded = new Set<number>();
 	/** Start lines of collapsed section headings. Like `expanded`, kept per trail and not saved. */
 	private collapsed = new Set<number>();
@@ -101,7 +89,7 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	async setState(state: unknown, result: ViewStateResult): Promise<void> {
-		const s = (state ?? {}) as Partial<WalkState>;
+		const s = (state ?? {}) as Partial<SavedWalk>;
 		this.walk = {
 			trailPath: typeof s.trailPath === 'string' ? s.trailPath : null,
 			step: typeof s.step === 'number' ? s.step : null,
@@ -122,6 +110,11 @@ export class TrailSidebarView extends ItemView {
 	/** Redraws with the current display settings. */
 	displayChanged(): void {
 		this.render(false);
+	}
+
+	/** Whether there's a step to walk to, forward or back. */
+	canWalk(delta: 1 | -1): boolean {
+		return this.neighbourStep(delta) !== null;
 	}
 
 	/** Walks one step forward or back. Returns false when there's nowhere to go. */
@@ -151,46 +144,38 @@ export class TrailSidebarView extends ItemView {
 		return delta > 0 ? stepAfter(this.active.trail, step, outline) : stepBefore(this.active.trail, step, outline);
 	}
 
-	/** Re-reads the trails and works out where the walk is, then redraws. */
+	/** Re-reads the trails and works out where the walk is ({@link resolveWalk}), then redraws. */
 	private async refresh(scroll: boolean): Promise<void> {
 		const token = ++this.refreshToken;
 		const note = this.app.workspace.getActiveFile();
-		const notePath = note?.extension === 'md' ? note.path : null;
+		const { trailPath } = this.walk;
 
 		const through = note ? await trailsThrough(this.app, this.index.paths(), note) : [];
 		const own = note && this.index.has(note.path) ? await loadTrail(this.app, note) : null;
-
-		// Keep the active trail while it exists, even off it; otherwise start one from the open note.
-		let active = this.walk.trailPath ? await this.findLoaded(this.walk.trailPath, [own, ...through]) : null;
-		active ??= own ?? through[0] ?? null;
+		const savedTrail = trailPath ? await this.findLoaded(trailPath, [own, ...through]) : null;
 		if (token !== this.refreshToken) return;
 
-		const trailPath = active?.trail.path ?? null;
-		let step = active ? clampStep(active.trail, this.walk.step, this.walk.outline) : null;
-		this.offTrail = false;
-		if (active && notePath !== null && notePath !== active.trail.path) {
-			const position = positionForNote(active.trail, notePath, step);
-			// In the intro there's no node to have left, so no note is off trail.
-			if (position === null) this.offTrail = step !== null && neighbours(active.trail, step).before !== null;
-			else step = position;
-		}
-
-		const trailChanged = trailPath !== this.walk.trailPath;
+		const position = resolveWalk({ saved: this.walk, openPath: note?.path ?? null, savedTrail, own, through });
+		const { active, step } = position;
+		const newPath = active?.trail.path ?? null;
+		const trailChanged = newPath !== trailPath;
 		const moved = trailChanged || step !== this.walk.step;
 		if (trailChanged) this.resetBlockState();
-		this.walk = { ...this.walk, trailPath, step };
+		this.walk = { ...this.walk, trailPath: newPath, step };
 		if (moved) this.app.workspace.requestSaveLayout();
 		// The walk never disappears into a collapsed section: arriving opens it.
-		const at = `${trailPath ?? ''}#${step ?? ''}`;
+		const at = `${newPath ?? ''}#${step ?? ''}`;
 		const arrived = at !== this.shownAt;
 		this.shownAt = at;
 		if (active && arrived && step !== null) {
 			for (const line of sectionsContaining(active.trail, step)) this.collapsed.delete(line);
 		}
 
+		this.openPath = note?.path ?? null;
 		this.active = active;
-		this.choices = uniqueTrails([active, own, ...through]);
-		this.others = through.filter((t) => t.trail.path !== trailPath);
+		this.offTrail = position.offTrail;
+		this.choices = position.choices;
+		this.others = position.others;
 		this.render(scroll || moved);
 	}
 
@@ -225,14 +210,14 @@ export class TrailSidebarView extends ItemView {
 			step: this.walk.step,
 			outline: this.walk.outline,
 			offTrail: this.offTrail,
-			canWalk: (delta) => this.neighbourStep(delta) !== null,
+			canWalk: (delta) => this.canWalk(delta),
 			onWalk: (delta) => this.walkBy(delta),
 			onGoToStep: (step) => void this.goToStep(active, step),
 			onSelectTrail: (path) => this.selectTrail(path),
 			onPickTrail: () => this.pickTrail(),
 			onNewTrail: () => this.newTrail(),
-			onToggleDisplay: (evt) => this.toggleDisplay(evt),
-			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, evt),
+			onToggleDisplay: () => this.toggleDisplay(),
+			onOpenTrailNote: (evt) => void openTrailNote(this.app, active.trail.path, Keymap.isModEvent(evt)),
 			onSetAllOpen: (open) => this.setAllOpen(active, open),
 			onToggleOutline: () => this.toggleOutline(),
 		});
@@ -250,12 +235,11 @@ export class TrailSidebarView extends ItemView {
 			onStep: (i) => void this.goToStep(active, i),
 			onToggle: (line) => this.toggle(this.expanded, line),
 			onToggleSection: (line) => this.toggle(this.collapsed, line),
-			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, evt),
+			onEditSpan: (span, evt) => void editSpan(this.app, active.trail.path, span, Keymap.isModEvent(evt)),
 		});
-		const note = this.app.workspace.getActiveFile();
-		if (note) {
+		if (this.openPath !== null) {
 			renderCrossroads(body, {
-				notePath: note.path,
+				notePath: this.openPath,
 				others: this.others,
 				onSelectTrail: (path, step) => this.selectTrail(path, step),
 				onOpenNode: (loaded, index) => void this.openNode(loaded, index),
@@ -276,11 +260,11 @@ export class TrailSidebarView extends ItemView {
 
 	private selectTrail(path: string, step?: number): void {
 		const chosen = this.choices.find((t) => t.trail.path === path) ?? this.others.find((t) => t.trail.path === path);
-		const note = this.app.workspace.getActiveFile();
+		const { openPath } = this;
 		this.walk = {
 			...this.walk,
 			trailPath: path,
-			step: step ?? (chosen && note ? positionForNote(chosen.trail, note.path, null) : null),
+			step: step ?? (chosen && openPath !== null ? positionForNote(chosen.trail, openPath, null) : null),
 		};
 		this.resetBlockState();
 		this.app.workspace.requestSaveLayout();
@@ -300,12 +284,13 @@ export class TrailSidebarView extends ItemView {
 	}
 
 	/** Opens or closes the Display popover. */
-	private toggleDisplay(evt: MouseEvent): void {
+	private toggleDisplay(): void {
 		if (this.display) {
 			this.display.close();
 			return;
 		}
-		this.display = openDisplayPopover(evt.currentTarget as HTMLElement, displayRows(this.host), () => (this.display = null));
+		const button = () => this.contentEl.querySelector<HTMLElement>(`.${DISPLAY_TOGGLE_CLASS}`);
+		this.display = openDisplayPopover(button, displayRows(this.host), () => (this.display = null));
 	}
 
 	/** Expand all: every section open, every block in full. Collapse all: every section folded, every block cut to one line. */
@@ -333,7 +318,7 @@ export class TrailSidebarView extends ItemView {
 	/** Moves the walk to a context-note, opening a node on its jump if the open note isn't one ({@link nodeForContext}). */
 	private async goToContext(loaded: LoadedTrail, step: number): Promise<void> {
 		this.moveTo(loaded, step);
-		const node = nodeForContext(loaded.trail, step, this.app.workspace.getActiveFile()?.path ?? null);
+		const node = nodeForContext(loaded.trail, step, this.openPath);
 		if (node) await this.openTarget(loaded, node);
 		else await this.refresh(true);
 	}
@@ -355,7 +340,7 @@ export class TrailSidebarView extends ItemView {
 	private async openTarget(loaded: LoadedTrail, node: NodeBlock): Promise<void> {
 		const { resolvedPath, linkpath, subpath } = node.target;
 		const link = (resolvedPath ?? linkpath) + (subpath ?? '');
-		const alreadyOpen = this.app.workspace.getActiveFile()?.path === resolvedPath;
+		const alreadyOpen = this.openPath === resolvedPath;
 		await this.app.workspace.openLinkText(link, loaded.trail.path, false);
 		// Opening a heading in the note that's already open doesn't fire file-open.
 		if (alreadyOpen) await this.refresh(true);
@@ -384,13 +369,4 @@ export class TrailSidebarView extends ItemView {
 			sourcePath: this.active.trail.path,
 		});
 	}
-}
-
-function uniqueTrails(trails: (LoadedTrail | null)[]): LoadedTrail[] {
-	const seen = new Set<string>();
-	return trails.filter((t): t is LoadedTrail => {
-		if (!t || seen.has(t.trail.path)) return false;
-		seen.add(t.trail.path);
-		return true;
-	});
 }

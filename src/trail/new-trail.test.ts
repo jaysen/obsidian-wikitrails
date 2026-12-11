@@ -11,11 +11,18 @@ describe('newTrailText', () => {
 
 describe('untitledTrailName', () => {
 	it('uses the plain name when it is free', () => {
-		expect(untitledTrailName(() => false)).toBe('Untitled trail');
+		expect(untitledTrailName(['Other.md'])).toBe('Untitled trail');
 	});
 
 	it('numbers the name past the ones taken', () => {
-		const taken = new Set(['Untitled trail', 'Untitled trail 1']);
-		expect(untitledTrailName((name) => taken.has(name))).toBe('Untitled trail 2');
+		expect(untitledTrailName(['Untitled trail.md', 'Untitled trail 1.md'])).toBe('Untitled trail 2');
+	});
+
+	it('ignores case, so it never clashes on a case-insensitive file system', () => {
+		expect(untitledTrailName(['untitled trail.md'])).toBe('Untitled trail 1');
+	});
+
+	it('only counts Markdown files: a folder or a PDF of that name is no clash', () => {
+		expect(untitledTrailName(['Untitled trail', 'Untitled trail.pdf'])).toBe('Untitled trail');
 	});
 });

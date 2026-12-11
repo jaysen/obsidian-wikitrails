@@ -74,6 +74,8 @@ The nodes are the seven top-level bullets that start with a link. "Start here…
 - **Transitions as paragraphs between nodes.** Clearer in theory, but it needs blank lines around every node, which spreads the rendered note out. Loose bullets (context-notes) do the same job without blank lines.
 - **All context owned by a node** (indented under it, "why here" or "why I left"). Real trails put the why before, on and after a node's line; forcing it under one node would mean guessing. The node's own item is its node-context; loose bullets stay with the jump.
 - **Explicit node markers** (`[node::1][[X]]`, `#step`). Inline fields aren't in Obsidian's cache, numbers drift on reorder, and every node pays the clutter. A forgotten marker fails as silently as a stray word before the link.
+- **One tab per trail** in the sidebar. A dropdown and the timeline replaced it: one trail is active at a time, so the others only need a line each.
+- **An Add node command** (append the open note to the active trail). Editing the trail note does the same job, and the "why here" text gets written where it lives.
 - **Walk buttons that step node to node only, with the transition highlighted as one block.** Context-notes were read in a lump on arrival, or skipped. Stepping through them reads better, and **Show nodes only** still gives node-to-node.
 
 ## Does a plugin earn its place?
@@ -89,7 +91,6 @@ If neither gets used every week, the convention alone is enough.
 
 - **Trail detection:** a note is a trail if its front matter has `type: trail`.
 - **Node extraction:** get a trail's ordered nodes from the metadata cache.
-- **Sidebar:** one tab per trail that runs through the active note. Each tab is a read-only list of that trail's nodes; click a node to open it. Tabs won over an accordion: only one trail is ever active, so it's always clear which trail the buttons follow.
+- **Sidebar:** a timeline of the active trail ([sidebar-design-2.md](sidebar-design-2.md)): nodes and context-notes in body order, read-only, with the current step highlighted in place. Click a node to open it. A dropdown picks the active trail from the trails through the open note; only one trail is ever active, so it's always clear which trail the buttons follow. The other trails through the note get a line each below the timeline.
 - **Walk:** previous and next buttons, always visible at the top of the sidebar, following the active trail. They step through nodes *and* context-notes, so a trail reads in the order it was written. With **Show nodes only** on, they step node to node. That is the only switch: the buttons step through what the timeline shows.
-- **Add node:** an "Add current note to active trail" command, bound to a hotkey. It appends a bullet that starts with the link, with the cursor after it for the "why here" text. Same job as drag and drop, less code, no mouse.
 - **New trail:** a command that creates a trail note with front matter and a fresh UUID.
