@@ -2,11 +2,12 @@ import obsidianmd from 'eslint-plugin-obsidianmd';
 import globals from 'globals';
 import { globalIgnores, defineConfig } from 'eslint/config';
 
-/** commands/ only registers commands; nothing else imports from it. */
-const NO_COMMANDS = {
-	group: ['**/commands', '**/commands/*'],
-	message: 'commands/ only registers commands. Put the action in ui/ and call it from there.',
-};
+/** Each layer imports only from those below it: main.ts → commands/ → ui/ → vault/ → core/ + settings.ts. */
+const below = (layer: string, why: string) => ({ group: [`**/${layer}`, `**/${layer}/**`], message: why });
+
+const NO_COMMANDS = below('commands', 'Nothing imports commands/. Put the action in vault/ or core/.');
+const NO_UI = below('ui', 'Only commands/ and main.ts import ui/. Move this code to vault/ or core/.');
+const NO_VAULT = below('vault', 'core/ is pure. Pass the data in as an argument.');
 
 export default defineConfig(
 	globalIgnores([
@@ -37,30 +38,21 @@ export default defineConfig(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		// Only commands/ and main.ts call into commands/: actions live in ui/, so nothing imports back.
-		files: ['src/ui/**/*.ts', 'src/settings.ts'],
+		files: ['src/core/**/*.ts', 'src/settings.ts'],
 		rules: {
-			'@typescript-eslint/no-restricted-imports': ['error', { patterns: [NO_COMMANDS] }],
+			'@typescript-eslint/no-restricted-imports': ['error', {
+				paths: [{ name: 'obsidian', allowTypeImports: true, message: 'core/ is pure. Use `import type`, or move this code to vault/.' }],
+				patterns: [NO_COMMANDS, NO_UI, NO_VAULT],
+			}],
 		},
 	},
 	{
-		// src/core/ is pure logic, unit-tested without Obsidian. Type-only imports are fine.
-		files: ['src/core/**/*.ts'],
-		rules: {
-			'@typescript-eslint/no-restricted-imports': [
-				'error',
-				{
-					paths: [
-						{
-							name: 'obsidian',
-							message: 'src/core/ must stay pure. Use `import type`, or move this code to ui/.',
-							allowTypeImports: true,
-						},
-					],
-					patterns: [NO_COMMANDS],
-				},
-			],
-		},
+		files: ['src/vault/**/*.ts'],
+		rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [NO_COMMANDS, NO_UI] }] },
+	},
+	{
+		files: ['src/ui/**/*.ts'],
+		rules: { '@typescript-eslint/no-restricted-imports': ['error', { patterns: [NO_COMMANDS] }] },
 	},
 	{
 		// Tests and their fixtures run in Node, never in Obsidian.
