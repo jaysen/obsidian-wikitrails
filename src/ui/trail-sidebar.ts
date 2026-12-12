@@ -10,9 +10,9 @@ import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './disp
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
-import { editSpan, newTrail, openTrailNote } from './trail-note';
-import type { TrailIndex, TrailIndexChange } from './trail-index';
-import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
+import { editSpan, newTrail, openTrailNote } from '../vault/trail-note';
+import type { TrailIndex, TrailIndexChange } from '../vault/trail-index';
+import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from '../vault/vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 

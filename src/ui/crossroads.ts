@@ -1,5 +1,5 @@
 import { blockOfNode, nodesTargeting } from '../core/walk';
-import type { LoadedTrail } from './vault-trails';
+import type { LoadedTrail } from '../vault/vault-trails';
 
 export interface CrossroadsOptions {
 	/** The open note. */

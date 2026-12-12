@@ -1,7 +1,7 @@
 import { Plugin } from 'obsidian';
 import { registerCommands } from './commands';
 import { DEFAULT_SETTINGS, DisplaySettings, normalizeSettings, SettingsHost, WikiTrailsSettings } from './settings';
-import { TrailIndex } from './ui/trail-index';
+import { TrailIndex } from './vault/trail-index';
 import { TrailSidebarView, VIEW_TYPE_TRAIL_SIDEBAR } from './ui/trail-sidebar';
 
 /** Wiki trails: lifecycle and settings only. Feature code lives in core/, commands/ and ui/. */

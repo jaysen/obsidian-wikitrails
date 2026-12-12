@@ -1,7 +1,7 @@
 import { setIcon } from 'obsidian';
 import { neighbours, stepAfter, stepCounter } from '../core/walk';
 import { DISPLAY_TOGGLE_CLASS } from './display-popover';
-import type { LoadedTrail } from './vault-trails';
+import type { LoadedTrail } from '../vault/vault-trails';
 
 export interface SidebarHeaderOptions {
 	active: LoadedTrail;

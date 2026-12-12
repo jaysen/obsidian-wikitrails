@@ -1,7 +1,7 @@
 import type { App, Plugin } from 'obsidian';
 import { findSidebar, hasSidebar, loadedSidebar, openSidebar } from '../ui/sidebar-leaf';
-import type { TrailIndex } from '../ui/trail-index';
-import { newTrail } from '../ui/trail-note';
+import type { TrailIndex } from '../vault/trail-index';
+import { newTrail } from '../vault/trail-note';
 import { TrailPickerModal } from '../ui/trail-picker';
 
 /**

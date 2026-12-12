@@ -4,7 +4,7 @@ import { focusDistances } from '../core/focus';
 import type { DisplaySettings } from '../settings';
 import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../core/types';
 import { nodesInSection, sectionEnd } from '../core/sections';
-import type { LoadedTrail } from './vault-trails';
+import type { LoadedTrail } from '../vault/vault-trails';
 
 
 /** A context-note longer than this gets a toggle even with no nested bullets, since it's cut to one line. */

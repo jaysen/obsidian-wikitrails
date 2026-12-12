@@ -1,5 +1,5 @@
 import { App, FuzzyMatch, FuzzySuggestModal, TFile } from 'obsidian';
-import type { TrailIndex } from './trail-index';
+import type { TrailIndex } from '../vault/trail-index';
 
 /** Every trail in the vault, by name, with fuzzy search. Choosing one hands its file to `onChoose`. */
 export class TrailPickerModal extends FuzzySuggestModal<TFile> {
