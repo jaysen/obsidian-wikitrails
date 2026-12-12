@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, DisplaySettings, normalizeSettings, SettingsHost, Wik
 import { TrailIndex } from './vault/trail-index';
 import { TrailSidebarView, VIEW_TYPE_TRAIL_SIDEBAR } from './ui/trail-sidebar';
 
-/** Wiki trails: lifecycle and settings only. Feature code lives in core/, commands/ and ui/. */
+/** Wiki trails: lifecycle and settings only. Feature code lives in commands/, ui/, vault/ and core/. */
 export default class WikiTrailsPlugin extends Plugin implements SettingsHost {
 	settings: WikiTrailsSettings = DEFAULT_SETTINGS;
 

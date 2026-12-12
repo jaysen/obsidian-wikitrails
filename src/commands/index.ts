@@ -1,12 +1,13 @@
 import type { App, Plugin } from 'obsidian';
 import { findSidebar, hasSidebar, loadedSidebar, openSidebar } from '../ui/sidebar-leaf';
+import { TrailPickerModal } from '../ui/trail-picker';
 import type { TrailIndex } from '../vault/trail-index';
 import { newTrail } from '../vault/trail-note';
-import { TrailPickerModal } from '../ui/trail-picker';
 
 /**
  * Registers the ribbon icon and every command. Registration only: the actions
- * live in ui/, and nothing there imports from here.
+ * live in vault/ and core/, and nothing imports from here but main.ts. Commands
+ * may reach ui/ only to open the sidebar or the trail picker.
  */
 export function registerCommands(plugin: Plugin, index: TrailIndex): void {
 	const { app } = plugin;
