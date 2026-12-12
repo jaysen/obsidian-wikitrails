@@ -1,6 +1,6 @@
 # Walking a trail
 
-How the sidebar knows where you are. The rules are pure and unit-tested: steps and positions in `src/trail/walk.ts`, and where the walk is after a note opens or a trail changes in `src/trail/walk-position.ts` (`resolveWalk`). The sidebar view (`src/ui/trail-sidebar.ts`) loads the trails, keeps the state and draws.
+How the sidebar knows where you are. The rules are pure and unit-tested: steps and positions in `src/core/walk.ts`, and where the walk is after a note opens or a trail changes in `src/core/walk-position.ts` (`resolveWalk`). The sidebar view (`src/ui/trail-sidebar.ts`) loads the trails, keeps the state and draws.
 
 ## Walk state
 
@@ -37,7 +37,7 @@ After an edit, or toggling **Show nodes only**, a stored step that no longer poi
 - **A renamed or moved trail** is followed, including when a folder it's in is renamed; **a deleted trail** clears the walk.
 - **A note that stops being a trail** leaves the dropdown and the other-trails list straight away.
 
-Which notes are trails comes from the trail index (`src/ui/trail-index.ts`), the one place that watches the vault for trails. It keeps paths only; trails are read when needed, so a node's link resolving or breaking never leaves a stale copy.
+Which notes are trails comes from the trail index (`src/vault/trail-index.ts`), the one place that watches the vault for trails. It keeps paths only; trails are read when needed, so a node's link resolving or breaking never leaves a stale copy.
 
 "Trails through this note" means trail notes with a resolved link to the note that is also one of their nodes. A link elsewhere in a trail, a reference, doesn't count.
 

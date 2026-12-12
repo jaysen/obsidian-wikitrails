@@ -39,11 +39,16 @@ Dec 9, 2026 · Eight commits on three stacked branches off `main`. Merging `refa
 
 ## Next
 
-Add `src/vault/` for code that uses Obsidian but draws nothing: `vault-trails.ts`, `trail-index.ts`, and the actions in `trail-note.ts`. `ui/` then holds only views and drawing. Add a lint rule so `vault/` can't import `ui/` or `commands/`, and update the CLAUDE.md layout. Layers, each importing only from those below:
+The layout now follows the plugin standard (`~/Projects/obsidian-plugin-standard.md`), on `refactor/plugin-standard` (off `main`, not merged). Files moved with `git mv`; no behaviour changed. CLAUDE.md imports the standard and keeps only this plugin's rules.
 
-```text
-main.ts → commands/ → ui/ → vault/ → trail/ + settings.ts
-```
+- `src/trail/` is now `src/core/`, `testing/` included.
+- `vault-trails.ts`, `trail-index.ts` and `trail-note.ts` (`openTrailNote`, `editSpan`, `newTrail`) moved from `ui/` to `src/vault/`. `ui/` holds only views and drawing.
+- ESLint uses the standard's blocks: `core/` and `settings.ts` can't import `obsidian` at runtime, `vault/`, `ui/` or `commands/`; `vault/` can't import `ui/` or `commands/`; `ui/` can't import `commands/`.
+
+Still to do:
+
+- [ ] In the test vault, check that the plugin loads and its five commands appear, then merge.
+- [ ] Decide whether to add `docs/naming.md`, which the standard asks for. The layout and command IDs are in `docs/features/README.md` for now.
 
 ## Open items
 

@@ -1,6 +1,6 @@
 # Trail model
 
-How a trail note becomes the data the sidebar draws. Pure logic in `src/trail/`, with no Obsidian imports at runtime, and unit-tested.
+How a trail note becomes the data the sidebar draws. Pure logic in `src/core/`, with no Obsidian imports at runtime, and unit-tested.
 
 ## Detection
 

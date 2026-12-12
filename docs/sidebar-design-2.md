@@ -57,7 +57,7 @@ Design 1's plain node list is the fallback: a toggle hides the context-notes for
 
 Agreed Dec 8, 2026, and built.
 
-- **Trail = blocks.** `extractTrail` (`src/trail/extract.ts`) turns a trail note into its blocks in body order: `heading`, `context` and `node`. Nodes also get their own list, in walk order. Each block holds offsets into the note's text, taken from the metadata cache; the text is sliced, never parsed.
+- **Trail = blocks.** `extractTrail` (`src/core/extract.ts`) turns a trail note into its blocks in body order: `heading`, `context` and `node`. Nodes also get their own list, in walk order. Each block holds offsets into the note's text, taken from the metadata cache; the text is sliced, never parsed.
 - **Head and children.** A node or context-note is split into its first line (`head`) and its nested bullets (`children`). The collapsed view shows the head cut to one line, using CSS; expanding shows both.
 - **Transition** = a range of blocks: everything after the previous node, up to and including the current node. With no current node, it's the intro.
 - **Walk position** = trail path + node index, not a note, so repeated notes are unambiguous. On opening a note, the walk keeps the current node, then tries the next and the previous, then the note's first appearance.
