@@ -1,9 +1,9 @@
 import { App, Component, MarkdownRenderer, setIcon } from 'obsidian';
-import { childrenMarkdown, headMarkdown } from '../trail/block-markdown';
-import { focusDistances } from '../trail/focus';
+import { childrenMarkdown, headMarkdown } from '../core/block-markdown';
+import { focusDistances } from '../core/focus';
 import type { DisplaySettings } from '../settings';
-import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../trail/types';
-import { nodesInSection, sectionEnd } from '../trail/sections';
+import type { ContextBlock, HeadingBlock, NodeBlock, Span } from '../core/types';
+import { nodesInSection, sectionEnd } from '../core/sections';
 import type { LoadedTrail } from './vault-trails';
 
 

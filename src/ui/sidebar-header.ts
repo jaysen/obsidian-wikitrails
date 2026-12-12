@@ -1,5 +1,5 @@
 import { setIcon } from 'obsidian';
-import { neighbours, stepAfter, stepCounter } from '../trail/walk';
+import { neighbours, stepAfter, stepCounter } from '../core/walk';
 import { DISPLAY_TOGGLE_CLASS } from './display-popover';
 import type { LoadedTrail } from './vault-trails';
 

@@ -1,9 +1,9 @@
 import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { SettingsHost } from '../settings';
-import type { NodeBlock } from '../trail/types';
-import { sectionsContaining } from '../trail/sections';
-import { blockOfNode, nodeForContext, positionForNote, stepAfter, stepBefore } from '../trail/walk';
-import { resolveWalk, SavedWalk } from '../trail/walk-position';
+import type { NodeBlock } from '../core/types';
+import { sectionsContaining } from '../core/sections';
+import { blockOfNode, nodeForContext, positionForNote, stepAfter, stepBefore } from '../core/walk';
+import { resolveWalk, SavedWalk } from '../core/walk-position';
 import { renderCrossroads } from './crossroads';
 import { renderSidebarHeader } from './sidebar-header';
 import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './display-popover';

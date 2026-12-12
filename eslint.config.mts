@@ -44,8 +44,8 @@ export default defineConfig(
 		},
 	},
 	{
-		// src/trail/ is pure logic, unit-tested without Obsidian. Type-only imports are fine.
-		files: ['src/trail/**/*.ts'],
+		// src/core/ is pure logic, unit-tested without Obsidian. Type-only imports are fine.
+		files: ['src/core/**/*.ts'],
 		rules: {
 			'@typescript-eslint/no-restricted-imports': [
 				'error',
@@ -53,7 +53,7 @@ export default defineConfig(
 					paths: [
 						{
 							name: 'obsidian',
-							message: 'src/trail/ must stay pure. Use `import type`, or move this code to ui/.',
+							message: 'src/core/ must stay pure. Use `import type`, or move this code to ui/.',
 							allowTypeImports: true,
 						},
 					],
