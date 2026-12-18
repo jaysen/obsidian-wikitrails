@@ -22,7 +22,7 @@ Edit the vault freely: the tests don't read it.
 
 ## Tests
 
-Each test sits next to the code it tests, as `name.test.ts` beside `name.ts`. Helpers the tests share (fakes, loaders, fixtures) go in a `testing/` folder; it holds no tests. Tests run without Obsidian, so they cover pure code: `src/trail/` and `src/settings.ts`.
+Each test sits next to the code it tests, as `name.test.ts` beside `name.ts`. Helpers the tests share (fakes, loaders, fixtures) go in a `testing/` folder; it holds no tests. Tests run without Obsidian, so they cover pure code: `src/core/` and `src/settings.ts`.
 
 The trail tests use:
 

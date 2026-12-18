@@ -29,3 +29,10 @@ Add one line for each point where the convention gets in the way. Each entry has
 ## 3. Plan the code
 
 From the friction log and the v0 scope in [design.md](design.md). The first sprint builds the sidebar from [sidebar-design-2.md](sidebar-design-2.md) (timeline) in place of the v0 node list.
+
+## 4. Open items
+
+- **Scroll mode setting** (Edge or Center): on `feat/scroll-context-setting`. Try both, keep one, drop the setting.
+- **Scroll by a share of the view:** on `backup/scroll-context-geometry`, if very tall steps need it.
+- **Rail badge grows over text** when the Focus size setting is raised: make the Rail gutter use `--wt-marker-max`.
+- **Settings tab, custom trail marker:** not needed yet.

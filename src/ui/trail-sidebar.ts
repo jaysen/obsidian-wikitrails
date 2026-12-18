@@ -1,18 +1,18 @@
 import { Component, debounce, ItemView, Keymap, ViewStateResult, WorkspaceLeaf } from 'obsidian';
 import type { SettingsHost } from '../settings';
-import type { NodeBlock } from '../trail/types';
-import { sectionsContaining } from '../trail/sections';
-import { blockOfNode, nodeForContext, positionForNote, stepAfter, stepBefore } from '../trail/walk';
-import { resolveWalk, SavedWalk } from '../trail/walk-position';
+import type { NodeBlock } from '../core/types';
+import { sectionsContaining } from '../core/sections';
+import { blockOfNode, nodeForContext, positionForNote, stepAfter, stepBefore } from '../core/walk';
+import { resolveWalk, SavedWalk } from '../core/walk-position';
 import { renderCrossroads } from './crossroads';
 import { renderSidebarHeader } from './sidebar-header';
 import { DISPLAY_TOGGLE_CLASS, DisplayPopover, openDisplayPopover } from './display-popover';
 import { displayRows } from './display-rows';
 import { TrailPickerModal } from './trail-picker';
 import { renderTimeline } from './timeline';
-import { editSpan, newTrail, openTrailNote } from './trail-note';
-import type { TrailIndex, TrailIndexChange } from './trail-index';
-import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from './vault-trails';
+import { editSpan, newTrail, openTrailNote } from '../vault/trail-note';
+import type { TrailIndex, TrailIndexChange } from '../vault/trail-index';
+import { LoadedTrail, loadTrail, loadTrailAt, trailsThrough } from '../vault/vault-trails';
 
 export const VIEW_TYPE_TRAIL_SIDEBAR = 'wiki-trails-sidebar';
 

@@ -1,5 +1,5 @@
 import { App, Component, TFile } from 'obsidian';
-import { movedPaths, pathsUnder } from '../trail/trail-paths';
+import { movedPaths, pathsUnder } from '../core/trail-paths';
 import { isTrailFile } from './vault-trails';
 
 /** What changed in the index: a trail edited, joined or left, or a trail renamed or deleted. */

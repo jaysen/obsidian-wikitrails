@@ -1,6 +1,6 @@
 import { App, MarkdownView, moment, normalizePath, Notice, PaneType, TFile } from 'obsidian';
-import { newTrailText, untitledTrailName } from '../trail/new-trail';
-import type { Span } from '../trail/types';
+import { newTrailText, untitledTrailName } from '../core/new-trail';
+import type { Span } from '../core/types';
 
 /** How long to wait for the metadata cache to read a new trail before opening it anyway. */
 const CACHE_TIMEOUT_MS = 2000;

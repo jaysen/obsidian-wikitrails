@@ -1,8 +1,8 @@
 import { App, TFile } from 'obsidian';
-import { isTrail } from '../trail/detection';
-import { extractTrail } from '../trail/extract';
-import type { Trail } from '../trail/types';
-import { nodesTargeting } from '../trail/walk';
+import { isTrail } from '../core/detection';
+import { extractTrail } from '../core/extract';
+import type { Trail } from '../core/types';
+import { nodesTargeting } from '../core/walk';
 
 /** A trail and the text its spans point into. */
 export interface LoadedTrail {
